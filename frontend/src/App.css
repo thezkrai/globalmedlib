@@ -1,191 +1,208 @@
-/* App-specific styles */
-
 .App {
   min-height: 100vh;
 }
 
-/* Override for calendar dark theme */
-.rdp {
-  --rdp-cell-size: 36px;
-  --rdp-accent-color: #00F0FF;
-  --rdp-background-color: rgba(0, 240, 255, 0.1);
+/* Additional App-specific styles */
+
+/* Smooth page transitions */
+.page-transition-enter {
+  opacity: 0;
+  transform: translateY(20px);
 }
 
-.rdp-day_selected {
-  background-color: #00F0FF !important;
-  color: #030712 !important;
-}
-
-.rdp-day_today {
-  font-weight: bold;
-  border: 1px solid rgba(0, 240, 255, 0.5);
-}
-
-/* Voice wave animation improvements */
-.voice-wave-container {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 3px;
-  height: 32px;
-}
-
-/* Holographic effect */
-.holographic {
-  position: relative;
-}
-
-.holographic::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  background: linear-gradient(
-    45deg,
-    transparent 30%,
-    rgba(0, 240, 255, 0.1) 50%,
-    transparent 70%
-  );
-  animation: holographic-shine 3s ease-in-out infinite;
-}
-
-@keyframes holographic-shine {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* Data visualization effects */
-.data-glow {
-  filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.5));
-}
-
-/* Button hover effects */
-button:not(:disabled):hover {
-  transform: translateY(-1px);
-  transition: all 0.2s ease;
-}
-
-/* Input focus styles */
-input:focus, textarea:focus {
-  outline: none;
-  border-color: rgba(0, 240, 255, 0.5) !important;
-  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.1) !important;
-}
-
-/* Card hover transition */
-.glass-card, .fenerbahce-card {
+.page-transition-enter-active {
+  opacity: 1;
+  transform: translateY(0);
   transition: all 0.3s ease;
 }
 
-/* Loading dots animation */
-@keyframes loading-dots {
-  0%, 80%, 100% {
-    transform: scale(0);
-  }
-  40% {
-    transform: scale(1);
-  }
+.page-transition-exit {
+  opacity: 1;
 }
 
-.loading-dot {
-  animation: loading-dots 1.4s ease-in-out infinite both;
+.page-transition-exit-active {
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.loading-dot:nth-child(1) {
-  animation-delay: -0.32s;
+/* Hero background pattern */
+.hero-pattern {
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(0, 163, 255, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(255, 133, 119, 0.05) 0%, transparent 50%);
 }
 
-.loading-dot:nth-child(2) {
-  animation-delay: -0.16s;
+/* Card shine effect on hover */
+.card-shine {
+  position: relative;
+  overflow: hidden;
 }
 
-/* Notification badge pulse */
-@keyframes badge-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.1);
-  }
+.card-shine::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 70%
+  );
+  transform: rotate(45deg) translateX(-100%);
+  transition: transform 0.6s ease;
 }
 
+.card-shine:hover::before {
+  transform: rotate(45deg) translateX(100%);
+}
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.typing-indicator span {
+  width: 8px;
+  height: 8px;
+  background: #00A3FF;
+  border-radius: 50%;
+  animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(1) { animation-delay: 0s; }
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-10px); }
+}
+
+/* Notification badge */
 .notification-badge {
-  animation: badge-pulse 2s ease-in-out infinite;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  background: #EF4444;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Smooth scrollbar for chat */
-.chat-scroll::-webkit-scrollbar {
-  width: 4px;
+/* Avatar ring animation */
+.avatar-ring {
+  position: relative;
 }
 
-.chat-scroll::-webkit-scrollbar-track {
-  background: transparent;
+.avatar-ring::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: #00A3FF;
+  animation: avatar-spin 2s linear infinite;
 }
 
-.chat-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.2);
-  border-radius: 2px;
+@keyframes avatar-spin {
+  to { transform: rotate(360deg); }
 }
 
-/* Mobile responsive improvements */
+/* Companion card hover */
+.companion-card {
+  transition: all 0.2s ease;
+}
+
+.companion-card:hover {
+  transform: translateX(4px);
+}
+
+/* Feature card icons */
+.feature-icon-baby { background: linear-gradient(135deg, #F4F1FA, #E0D9F0); }
+.feature-icon-child { background: linear-gradient(135deg, #EEF8F4, #D4EDE2); }
+.feature-icon-teen { background: linear-gradient(135deg, #FFF5D1, #FFEAA0); }
+.feature-icon-adult { background: linear-gradient(135deg, #E6F3FF, #CCE5FF); }
+
+/* Passport holographic effect */
+.passport-holographic {
+  background: linear-gradient(
+    135deg,
+    rgba(0, 163, 255, 0.1) 0%,
+    rgba(255, 133, 119, 0.1) 50%,
+    rgba(0, 163, 255, 0.1) 100%
+  );
+  background-size: 200% 200%;
+  animation: holographic 3s ease infinite;
+}
+
+@keyframes holographic {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Chat message animations */
+.message-enter {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+.message-enter-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: all 0.3s ease;
+}
+
+/* Button press effect */
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Input focus ring */
+input:focus, textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 163, 255, 0.2);
+}
+
+/* Mobile optimizations */
 @media (max-width: 768px) {
-  .glass-card, .fenerbahce-card {
-    padding: 1rem;
+  .hero-pattern {
+    background-size: 150%;
   }
   
-  h1 {
-    font-size: 1.25rem;
-  }
-  
-  h3 {
-    font-size: 1rem;
+  .floating-element {
+    display: none;
   }
 }
 
-/* Fenerbahce specific animations */
-@keyframes fb-glow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(255, 230, 0, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(255, 230, 0, 0.4);
+/* Dark mode support (future) */
+@media (prefers-color-scheme: dark) {
+  /* Add dark mode styles here if needed */
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
   }
 }
 
-.fenerbahce-card:hover {
-  animation: fb-glow 1.5s ease-in-out infinite;
-}
-
-/* Emergency alert animation */
-@keyframes emergency-pulse {
-  0%, 100% {
-    background-color: rgba(255, 0, 85, 0.1);
+/* Accessibility - reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  50% {
-    background-color: rgba(255, 0, 85, 0.3);
-  }
-}
-
-.emergency-alert {
-  animation: emergency-pulse 1s ease-in-out infinite;
-}
-
-/* AI thinking animation */
-@keyframes thinking {
-  0% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.3;
-  }
-}
-
-.ai-thinking {
-  animation: thinking 1.5s ease-in-out infinite;
 }

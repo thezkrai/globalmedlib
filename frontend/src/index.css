@@ -1,18 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800;900&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --me-bg: #030712;
-  --me-surface: rgba(3, 7, 18, 0.6);
-  --me-primary: #00F0FF;
-  --me-secondary: #FFE600;
-  --me-accent-health: #FF0055;
-  --me-border: rgba(0, 240, 255, 0.2);
-  --me-text-primary: #FFFFFF;
-  --me-text-secondary: #94A3B8;
+  --meai-bg: #FFFDF5;
+  --meai-surface: #FFFFFF;
+  --meai-text: #1C1C1C;
+  --meai-text-secondary: #595959;
+  --meai-border: rgba(28, 28, 28, 0.15);
+  --meai-border-hard: #1C1C1C;
+  --meai-brand: #00A3FF;
+  --meai-brand-secondary: #FF8577;
+  --meai-baby: #F4F1FA;
+  --meai-child: #EEF8F4;
+  --meai-teen: #FFF5D1;
+  --meai-adult: #E6F3FF;
+  --meai-success: #22C55E;
+  --meai-warning: #F59E0B;
+  --meai-danger: #EF4444;
 }
 
 * {
@@ -21,207 +28,118 @@
 
 body {
   margin: 0;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--me-bg);
-  color: var(--me-text-primary);
-  overflow-x: hidden;
+  background-color: var(--meai-bg);
+  color: var(--meai-text);
 }
 
-code {
-  font-family: 'JetBrains Mono', source-code-pro, Menlo, Monaco, Consolas, monospace;
+.font-heading {
+  font-family: 'Figtree', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.font-mono {
+  font-family: 'IBM Plex Mono', monospace;
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(0, 240, 255, 0.05);
-  border-radius: 3px;
+/* Neo-Brutalist Card */
+.neo-card {
+  background: var(--meai-surface);
+  border: 1px solid var(--meai-border-hard);
+  border-radius: 1.5rem;
+  box-shadow: 4px 4px 0px 0px rgba(28, 28, 28, 0.05);
+  transition: all 0.3s ease;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.3);
-  border-radius: 3px;
+.neo-card:hover {
+  box-shadow: 8px 8px 0px 0px rgba(28, 28, 28, 0.1);
+  transform: translate(-2px, -2px);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.5);
+/* Primary Button */
+.btn-primary {
+  background: var(--meai-text);
+  color: white;
+  border-radius: 9999px;
+  padding: 1rem 2rem;
+  font-weight: 700;
+  box-shadow: 4px 4px 0px 0px rgba(0, 163, 255, 0.3);
+  transition: all 0.3s ease;
 }
 
-/* Glass card effect */
+.btn-primary:hover {
+  background: var(--meai-brand);
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+/* Secondary Button */
+.btn-secondary {
+  background: white;
+  color: var(--meai-text);
+  border: 1px solid var(--meai-border-hard);
+  border-radius: 9999px;
+  padding: 1rem 2rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  background: var(--meai-bg);
+}
+
+/* Glass Card for AI Passport */
 .glass-card {
-  background: rgba(3, 7, 18, 0.6);
+  background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(0, 240, 255, 0.2);
-  border-radius: 1rem;
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
-.glass-card:hover {
-  border-color: rgba(0, 240, 255, 0.4);
-  box-shadow: 0 0 30px rgba(0, 240, 255, 0.1);
+/* Age Mode Cards */
+.mode-baby { background: var(--meai-baby); }
+.mode-child { background: var(--meai-child); }
+.mode-teen { background: var(--meai-teen); }
+.mode-adult { background: var(--meai-adult); }
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(135deg, var(--meai-brand), var(--meai-brand-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-/* Fenerbahce card */
-.fenerbahce-card {
-  background: rgba(0, 20, 60, 0.6);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 230, 0, 0.3);
-  border-radius: 1rem;
-  box-shadow: 0 0 15px rgba(255, 230, 0, 0.1);
+/* Floating Animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
 }
 
-.fenerbahce-card:hover {
-  border-color: rgba(255, 230, 0, 0.5);
-  box-shadow: 0 0 25px rgba(255, 230, 0, 0.2);
+.animate-float {
+  animation: float 6s ease-in-out infinite;
 }
 
-/* Glow effects */
-.glow-cyan {
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
-}
-
-.glow-yellow {
-  box-shadow: 0 0 20px rgba(255, 230, 0, 0.4);
-}
-
-.glow-red {
-  box-shadow: 0 0 20px rgba(255, 0, 85, 0.4);
-}
-
-/* Text glow */
-.text-glow-cyan {
-  text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
-}
-
-.text-glow-yellow {
-  text-shadow: 0 0 10px rgba(255, 230, 0, 0.5);
-}
-
-/* Pulse animation */
+/* Pulse Glow */
 @keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(0, 240, 255, 0.6);
-  }
+  0%, 100% { box-shadow: 0 0 20px rgba(0, 163, 255, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(0, 163, 255, 0.6); }
 }
 
 .animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+  animation: pulse-glow 3s ease-in-out infinite;
 }
 
-/* Breathing animation for AI core */
-@keyframes breathe {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 0.8;
-  }
-}
-
-.animate-breathe {
-  animation: breathe 3s ease-in-out infinite;
-}
-
-/* Scan line effect */
-@keyframes scan {
-  0% {
-    transform: translateY(-100%);
-  }
-  100% {
-    transform: translateY(100%);
-  }
-}
-
-.scan-line {
-  position: absolute;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--me-primary), transparent);
-  animation: scan 3s linear infinite;
-}
-
-/* Voice wave animation */
-@keyframes wave {
-  0%, 100% {
-    height: 8px;
-  }
-  50% {
-    height: 24px;
-  }
-}
-
-.voice-bar {
-  width: 4px;
-  background: var(--me-primary);
-  border-radius: 2px;
-  animation: wave 0.5s ease-in-out infinite;
-}
-
-.voice-bar:nth-child(2) { animation-delay: 0.1s; }
-.voice-bar:nth-child(3) { animation-delay: 0.2s; }
-.voice-bar:nth-child(4) { animation-delay: 0.3s; }
-.voice-bar:nth-child(5) { animation-delay: 0.4s; }
-
-/* Typing effect */
-@keyframes typing-cursor {
-  0%, 50% {
-    opacity: 1;
-  }
-  51%, 100% {
-    opacity: 0;
-  }
-}
-
-.typing-cursor::after {
-  content: '|';
-  animation: typing-cursor 1s infinite;
-  color: var(--me-primary);
-}
-
-/* Grid background */
-.grid-bg {
-  background-image: 
-    linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
-  background-size: 50px 50px;
-}
-
-/* Gradient border */
-.gradient-border {
-  position: relative;
-}
-
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  padding: 2px;
-  background: linear-gradient(135deg, var(--me-primary), var(--me-secondary));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-
-/* Fade in animation */
-@keyframes fadeIn {
+/* Fade In Animation */
+@keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(30px);
   }
   to {
     opacity: 1;
@@ -229,84 +147,132 @@ code {
   }
 }
 
-.fade-in {
-  animation: fadeIn 0.5s ease-out forwards;
+.fade-in-up {
+  animation: fadeInUp 0.6s ease-out forwards;
 }
 
 .fade-in-delay-1 { animation-delay: 0.1s; }
 .fade-in-delay-2 { animation-delay: 0.2s; }
 .fade-in-delay-3 { animation-delay: 0.3s; }
 .fade-in-delay-4 { animation-delay: 0.4s; }
-.fade-in-delay-5 { animation-delay: 0.5s; }
 
-/* Status indicator */
-.status-dot {
+/* Navigation */
+.nav-glass {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--meai-border);
+  border-radius: 9999px;
+}
+
+/* Age Selector Tabs */
+.age-tab {
+  padding: 0.5rem 1.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.age-tab.active {
+  background: var(--meai-text);
+  color: white;
+}
+
+.age-tab:not(.active) {
+  color: var(--meai-text-secondary);
+}
+
+.age-tab:not(.active):hover {
+  color: var(--meai-text);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  animation: pulse-glow 2s ease-in-out infinite;
 }
 
-.status-active {
-  background: #00FF7F;
-  box-shadow: 0 0 10px #00FF7F;
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
 }
 
-.status-warning {
-  background: var(--me-secondary);
-  box-shadow: 0 0 10px var(--me-secondary);
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
 }
 
-.status-alert {
-  background: var(--me-accent-health);
-  box-shadow: 0 0 10px var(--me-accent-health);
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
 }
 
-/* Heartbeat animation */
-@keyframes heartbeat {
-  0%, 100% {
-    transform: scale(1);
-  }
-  14% {
-    transform: scale(1.3);
-  }
-  28% {
-    transform: scale(1);
-  }
-  42% {
-    transform: scale(1.3);
-  }
-  70% {
-    transform: scale(1);
-  }
+/* Pricing Card Highlight */
+.pricing-popular {
+  position: relative;
+  border-color: var(--meai-brand);
+  box-shadow: 4px 4px 0px 0px rgba(0, 163, 255, 0.3);
 }
 
-.animate-heartbeat {
-  animation: heartbeat 1.5s ease-in-out infinite;
+.pricing-popular::before {
+  content: 'En Popüler';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--meai-brand);
+  color: white;
+  padding: 0.25rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-/* Shadcn overrides for dark theme */
+/* Chat Bubble */
+.chat-user {
+  background: var(--meai-brand);
+  color: white;
+  border-radius: 1.5rem 1.5rem 0.25rem 1.5rem;
+}
+
+.chat-ai {
+  background: var(--meai-surface);
+  border: 1px solid var(--meai-border);
+  border-radius: 1.5rem 1.5rem 1.5rem 0.25rem;
+}
+
+/* Feature Icon */
+.feature-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Shadcn Overrides */
 @layer base {
   :root {
-    --background: 222 47% 3%;
-    --foreground: 210 40% 98%;
-    --card: 222 47% 5%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 47% 5%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 186 100% 50%;
-    --primary-foreground: 222 47% 3%;
-    --secondary: 54 100% 50%;
-    --secondary-foreground: 222 47% 3%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 186 100% 50%;
-    --accent-foreground: 222 47% 3%;
-    --destructive: 340 100% 50%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 186 100% 50% / 0.2;
-    --input: 186 100% 50% / 0.2;
-    --ring: 186 100% 50%;
+    --background: 48 100% 99%;
+    --foreground: 0 0% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 11%;
+    --primary: 200 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 11%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 200 100% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 11% / 0.15;
+    --input: 0 0% 11% / 0.15;
+    --ring: 200 100% 50%;
     --radius: 0.75rem;
   }
 }
@@ -320,8 +286,28 @@ code {
   }
 }
 
-@layer base {
-  [data-debug-wrapper="true"] {
-    display: contents !important;
+/* Responsive */
+@media (max-width: 768px) {
+  .neo-card {
+    border-radius: 1rem;
   }
+  
+  .btn-primary, .btn-secondary {
+    padding: 0.75rem 1.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Loading Spinner */
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(0, 163, 255, 0.2);
+  border-top-color: var(--meai-brand);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

@@ -1,53 +1,28 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, createContext, useContext } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Toaster, toast } from "sonner";
 import {
-  Mic,
-  MicOff,
-  Send,
-  Settings,
-  Bell,
-  Home,
-  Heart,
-  Calendar,
-  Cloud,
-  MapPin,
-  Trophy,
-  Lightbulb,
-  Thermometer,
-  Lock,
-  Camera,
-  Speaker,
-  Wind,
-  Sun,
-  CloudRain,
-  Volume2,
-  VolumeX,
-  Trash2,
-  ChevronRight,
-  Activity,
-  Droplets,
-  Zap,
-  Shield,
-  AlertTriangle,
-  Star,
-  Clock,
-  X,
-  Menu,
-  Play,
-  Pause,
+  Sparkles, Brain, Shield, Users, Baby, GraduationCap, Briefcase, Heart,
+  MessageCircle, Mic, Send, Settings, LogOut, Plus, Trash2, ChevronRight,
+  Star, Check, X, Menu, Home, ShoppingBag, Gamepad2, BookOpen, Moon,
+  Sun, Bell, Lock, Eye, EyeOff, Play, Award, Zap, Globe, Calendar,
+  Clock, TrendingUp, AlertTriangle, Volume2, VolumeX, Loader2, User
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
-import { Switch } from "./components/ui/switch";
-import { Slider } from "./components/ui/slider";
 import { Badge } from "./components/ui/badge";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Progress } from "./components/ui/progress";
-import { Calendar as CalendarComponent } from "./components/ui/calendar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,745 +33,749 @@ import {
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// AI Core Component - The holographic orb
-const AICore = ({ isListening, isSpeaking, isThinking }) => {
-  return (
-    <motion.div
-      className="relative w-48 h-48 mx-auto mb-6"
-      animate={{
-        scale: isListening ? 1.1 : isSpeaking ? 1.05 : 1,
-      }}
-      transition={{ duration: 0.3 }}
-    >
-      {/* Outer glow rings */}
-      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan-500/20 to-cyan-400/10 blur-xl animate-pulse" />
-      <div className="absolute inset-4 rounded-full bg-gradient-to-r from-cyan-400/30 to-blue-500/20 blur-lg animate-pulse" style={{ animationDelay: '0.5s' }} />
-      
-      {/* Main orb */}
-      <motion.div
-        className="relative w-full h-full rounded-full overflow-hidden border-2 border-cyan-400/50"
-        animate={{
-          boxShadow: isListening
-            ? "0 0 60px rgba(0, 240, 255, 0.8), inset 0 0 30px rgba(0, 240, 255, 0.3)"
-            : isSpeaking
-            ? "0 0 40px rgba(0, 240, 255, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.2)"
-            : "0 0 30px rgba(0, 240, 255, 0.4), inset 0 0 15px rgba(0, 240, 255, 0.1)",
-        }}
-      >
-        <img
-          src="https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/6060e91dddb712059d591079aae812eeb955b567129819c75ab09377abcf3918.png"
-          alt="Me AI Core"
-          className="w-full h-full object-cover animate-breathe"
-        />
-        
-        {/* Scan line effect */}
-        {(isListening || isThinking) && (
-          <div className="absolute inset-0 overflow-hidden">
-            <div className="scan-line" />
-          </div>
-        )}
-      </motion.div>
+// Auth Context
+const AuthContext = createContext(null);
 
-      {/* Voice waves when speaking */}
-      {isSpeaking && (
-        <div className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 flex items-end gap-1 h-8">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="voice-bar" style={{ animationDelay: `${i * 0.1}s` }} />
-          ))}
-        </div>
-      )}
-
-      {/* Status indicator */}
-      <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2">
-        <div className={`status-dot ${isListening ? 'status-warning' : isThinking ? 'status-active' : 'status-active'}`} />
-      </div>
-    </motion.div>
-  );
+const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
+  return context;
 };
 
-// Chat Message Component
-const ChatMessage = ({ message, isUser }) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`flex ${isUser ? "justify-end" : "justify-start"} mb-4`}
-    >
-      <div
-        className={`max-w-[80%] p-4 rounded-2xl ${
-          isUser
-            ? "bg-cyan-500/20 border border-cyan-400/30 ml-4"
-            : "bg-gray-900/60 border border-gray-700/50 mr-4"
-        }`}
-      >
-        <p className="text-sm leading-relaxed">{message.content}</p>
-        <span className="text-xs text-gray-500 mt-2 block">
-          {new Date(message.timestamp).toLocaleTimeString("tr-TR")}
-        </span>
-      </div>
-    </motion.div>
-  );
-};
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem("meai_token"));
+  const [loading, setLoading] = useState(true);
 
-// Smart Home Device Card
-const DeviceCard = ({ device, onToggle, onValueChange }) => {
-  const icons = {
-    light: Lightbulb,
-    thermostat: Thermometer,
-    lock: Lock,
-    camera: Camera,
-    speaker: Speaker,
+  useEffect(() => {
+    if (token) {
+      fetchUser();
+    } else {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const fetchUser = async () => {
+    try {
+      const response = await axios.get(`${API}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUser(response.data.user);
+    } catch (error) {
+      localStorage.removeItem("meai_token");
+      setToken(null);
+    } finally {
+      setLoading(false);
+    }
   };
-  const Icon = icons[device.type] || Lightbulb;
 
-  return (
-    <motion.div
-      whileHover={{ scale: 1.02 }}
-      className={`glass-card p-4 transition-all duration-300 ${
-        device.status ? "border-cyan-400/50" : "border-gray-700/30"
-      }`}
-      data-testid={`device-card-${device.id}`}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg ${device.status ? "bg-cyan-500/20" : "bg-gray-800/50"}`}>
-            <Icon className={`w-5 h-5 ${device.status ? "text-cyan-400" : "text-gray-500"}`} />
-          </div>
-          <div>
-            <h4 className="font-medium text-sm">{device.name}</h4>
-            <p className="text-xs text-gray-500">{device.room}</p>
-          </div>
-        </div>
-        <Switch
-          checked={device.status}
-          onCheckedChange={(checked) => onToggle(device.id, checked)}
-          data-testid={`device-switch-${device.id}`}
-        />
-      </div>
-      {device.value !== null && device.status && (
-        <div className="mt-2">
-          <Slider
-            value={[device.value]}
-            max={device.type === "thermostat" ? 30 : 100}
-            min={device.type === "thermostat" ? 16 : 0}
-            step={1}
-            onValueChange={([value]) => onValueChange(device.id, value)}
-            className="w-full"
-            data-testid={`device-slider-${device.id}`}
-          />
-          <p className="text-xs text-gray-500 mt-1 text-center">
-            {device.type === "thermostat" ? `${device.value}°C` : `${device.value}%`}
-          </p>
-        </div>
-      )}
-    </motion.div>
-  );
-};
-
-// Health Card Component
-const HealthCard = ({ healthData }) => {
-  const latest = healthData[0] || {};
-  
-  return (
-    <div className="glass-card p-5" data-testid="health-card">
-      <div className="flex items-center gap-2 mb-4">
-        <Heart className="w-5 h-5 text-pink-500 animate-heartbeat" />
-        <h3 className="font-semibold text-lg">Sağlık Monitörü</h3>
-      </div>
-      
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-gray-900/50 rounded-xl p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Activity className="w-4 h-4 text-pink-500" />
-            <span className="text-xs text-gray-400">Kalp Atışı</span>
-          </div>
-          <p className="text-2xl font-bold text-pink-400">{latest.heart_rate || 72}</p>
-          <span className="text-xs text-gray-500">bpm</span>
-        </div>
-        
-        <div className="bg-gray-900/50 rounded-xl p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Droplets className="w-4 h-4 text-cyan-400" />
-            <span className="text-xs text-gray-400">Oksijen</span>
-          </div>
-          <p className="text-2xl font-bold text-cyan-400">{latest.oxygen_level || 98}%</p>
-          <span className="text-xs text-gray-500">SpO2</span>
-        </div>
-        
-        <div className="bg-gray-900/50 rounded-xl p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Thermometer className="w-4 h-4 text-orange-400" />
-            <span className="text-xs text-gray-400">Vücut Sıcaklığı</span>
-          </div>
-          <p className="text-2xl font-bold text-orange-400">{latest.temperature || 36.5}°C</p>
-        </div>
-        
-        <div className="bg-gray-900/50 rounded-xl p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Zap className="w-4 h-4 text-green-400" />
-            <span className="text-xs text-gray-400">Tansiyon</span>
-          </div>
-          <p className="text-2xl font-bold text-green-400">
-            {latest.blood_pressure_sys || 120}/{latest.blood_pressure_dia || 80}
-          </p>
-          <span className="text-xs text-gray-500">mmHg</span>
-        </div>
-      </div>
-      
-      <div className="mt-4 flex items-center gap-2">
-        <div className="status-dot status-active" />
-        <span className="text-xs text-gray-400">Tüm değerler normal</span>
-      </div>
-    </div>
-  );
-};
-
-// Fenerbahce Card Component
-const FenerbahceCard = ({ matches, stats, news }) => {
-  return (
-    <div className="fenerbahce-card p-5" data-testid="fenerbahce-card">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
-          <Trophy className="w-5 h-5 text-yellow-400" />
-        </div>
-        <div>
-          <h3 className="font-bold text-lg text-yellow-400">Fenerbahçe</h3>
-          <p className="text-xs text-gray-400">Süper Lig Lideri</p>
-        </div>
-        <Badge className="ml-auto bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
-          #{stats?.league_position || 1}
-        </Badge>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-4 gap-2 mb-4">
-        <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-          <p className="text-lg font-bold text-yellow-400">{stats?.wins || 15}</p>
-          <p className="text-xs text-gray-500">Galibiyet</p>
-        </div>
-        <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-          <p className="text-lg font-bold text-gray-400">{stats?.draws || 3}</p>
-          <p className="text-xs text-gray-500">Beraberlik</p>
-        </div>
-        <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-          <p className="text-lg font-bold text-red-400">{stats?.losses || 2}</p>
-          <p className="text-xs text-gray-500">Mağlubiyet</p>
-        </div>
-        <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-          <p className="text-lg font-bold text-cyan-400">{stats?.points || 48}</p>
-          <p className="text-xs text-gray-500">Puan</p>
-        </div>
-      </div>
-
-      {/* Next Match */}
-      {matches && matches[0] && (
-        <div className="bg-gradient-to-r from-blue-900/30 to-yellow-900/20 rounded-xl p-4 mb-4 border border-yellow-500/20">
-          <p className="text-xs text-gray-400 mb-2">Sonraki Maç</p>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-bold text-white">{matches[0].opponent}</p>
-              <p className="text-xs text-gray-400">{matches[0].competition}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-yellow-400">{matches[0].date}</p>
-              <p className="text-xs text-gray-400">{matches[0].time}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 mt-2">
-            <MapPin className="w-3 h-3 text-gray-500" />
-            <span className="text-xs text-gray-500">{matches[0].venue}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Form */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-400">Son 5 Maç:</span>
-        {(stats?.form || ["W", "W", "D", "W", "W"]).map((result, i) => (
-          <span
-            key={i}
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-              result === "W"
-                ? "bg-green-500/20 text-green-400"
-                : result === "D"
-                ? "bg-gray-500/20 text-gray-400"
-                : "bg-red-500/20 text-red-400"
-            }`}
-          >
-            {result}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// Weather Card Component
-const WeatherCard = ({ weather }) => {
-  const getWeatherIcon = (condition) => {
-    if (condition?.includes("Güneşli")) return Sun;
-    if (condition?.includes("Yağmur")) return CloudRain;
-    if (condition?.includes("Rüzgar")) return Wind;
-    return Cloud;
+  const login = async (email, password) => {
+    const response = await axios.post(`${API}/auth/login`, { email, password });
+    localStorage.setItem("meai_token", response.data.token);
+    setToken(response.data.token);
+    setUser(response.data.user);
+    return response.data;
   };
-  
-  const Icon = getWeatherIcon(weather?.condition);
+
+  const register = async (name, email, password) => {
+    const response = await axios.post(`${API}/auth/register`, { name, email, password });
+    localStorage.setItem("meai_token", response.data.token);
+    setToken(response.data.token);
+    setUser(response.data.user);
+    return response.data;
+  };
+
+  const logout = () => {
+    localStorage.removeItem("meai_token");
+    setToken(null);
+    setUser(null);
+  };
 
   return (
-    <div className="glass-card p-5" data-testid="weather-card">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <MapPin className="w-4 h-4 text-cyan-400" />
-            <span className="text-sm text-gray-400">{weather?.location || "İstanbul"}</span>
-          </div>
-          <p className="text-4xl font-bold">{weather?.temperature || 12}°</p>
-          <p className="text-sm text-gray-400">{weather?.condition || "Parçalı Bulutlu"}</p>
-        </div>
-        <div className="w-16 h-16 rounded-full bg-cyan-500/10 flex items-center justify-center">
-          <Icon className="w-8 h-8 text-cyan-400" />
-        </div>
-      </div>
-      
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="flex items-center gap-2">
-          <Droplets className="w-4 h-4 text-blue-400" />
-          <span className="text-sm text-gray-400">Nem: {weather?.humidity || 65}%</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Wind className="w-4 h-4 text-gray-400" />
-          <span className="text-sm text-gray-400">Rüzgar: {weather?.wind_speed || 15} km/h</span>
-        </div>
-      </div>
-
-      {/* Forecast */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {(weather?.forecast || []).slice(0, 5).map((day, i) => {
-          const DayIcon = getWeatherIcon(day.condition);
-          return (
-            <div key={i} className="flex-shrink-0 text-center p-2 bg-gray-900/50 rounded-lg min-w-[60px]">
-              <p className="text-xs text-gray-500 mb-1">{day.day?.slice(0, 3)}</p>
-              <DayIcon className="w-4 h-4 mx-auto text-gray-400 mb-1" />
-              <p className="text-xs">
-                <span className="text-white">{day.high}°</span>
-                <span className="text-gray-500">/{day.low}°</span>
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, fetchUser }}>
+      {children}
+    </AuthContext.Provider>
   );
 };
 
-// Notifications Panel
-const NotificationsPanel = ({ notifications, onClose }) => {
+// Navigation Component
+const Navigation = ({ onAuthClick }) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 300 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 300 }}
-      className="fixed right-0 top-0 h-full w-80 bg-gray-950/95 backdrop-blur-xl border-l border-cyan-500/20 z-50 p-6"
-      data-testid="notifications-panel"
-    >
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="font-bold text-lg">Bildirimler</h2>
-        <Button variant="ghost" size="icon" onClick={onClose} data-testid="close-notifications">
-          <X className="w-5 h-5" />
+    <nav className="sticky top-4 z-50 mx-4 md:mx-auto max-w-5xl">
+      <div className="nav-glass px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <span className="font-heading text-xl">MEAI</span>
+        </div>
+
+        {/* Desktop Menu */}
+        <div className="hidden md:flex items-center gap-6">
+          <a href="#features" className="text-sm font-medium hover:text-[#00A3FF] transition-colors">Özellikler</a>
+          <a href="#pricing" className="text-sm font-medium hover:text-[#00A3FF] transition-colors">Fiyatlar</a>
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  {user.name}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => navigate("/dashboard")}>
+                  <Home className="w-4 h-4 mr-2" /> Dashboard
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={logout}>
+                  <LogOut className="w-4 h-4 mr-2" /> Çıkış Yap
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => onAuthClick("login")} data-testid="login-btn">
+                Giriş Yap
+              </Button>
+              <Button className="btn-primary" onClick={() => onAuthClick("register")} data-testid="register-btn">
+                Ücretsiz Başla
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <Button variant="ghost" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <Menu className="w-5 h-5" />
         </Button>
       </div>
-      
-      <ScrollArea className="h-[calc(100vh-100px)]">
-        {notifications.map((notification, i) => (
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
           <motion.div
-            key={notification.id}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className={`p-4 rounded-xl mb-3 ${
-              notification.type === "fenerbahce"
-                ? "bg-yellow-500/10 border border-yellow-500/20"
-                : notification.type === "alert"
-                ? "bg-red-500/10 border border-red-500/20"
-                : "bg-gray-800/50 border border-gray-700/30"
-            } ${notification.read ? "opacity-60" : ""}`}
+            exit={{ opacity: 0, y: -10 }}
+            className="md:hidden mt-2 nav-glass p-4 rounded-2xl"
           >
-            <div className="flex items-start gap-3">
-              <div className={`p-2 rounded-lg ${
-                notification.type === "fenerbahce"
-                  ? "bg-yellow-500/20"
-                  : notification.type === "alert"
-                  ? "bg-red-500/20"
-                  : "bg-cyan-500/20"
-              }`}>
-                {notification.type === "fenerbahce" ? (
-                  <Trophy className="w-4 h-4 text-yellow-400" />
-                ) : notification.type === "alert" ? (
-                  <AlertTriangle className="w-4 h-4 text-red-400" />
-                ) : (
-                  <Bell className="w-4 h-4 text-cyan-400" />
-                )}
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-sm">{notification.title}</h4>
-                <p className="text-xs text-gray-400 mt-1">{notification.message}</p>
-                <p className="text-xs text-gray-500 mt-2">
-                  {new Date(notification.timestamp).toLocaleString("tr-TR")}
-                </p>
-              </div>
+            <div className="flex flex-col gap-3">
+              <a href="#features" className="text-sm font-medium">Özellikler</a>
+              <a href="#pricing" className="text-sm font-medium">Fiyatlar</a>
+              {user ? (
+                <>
+                  <Button onClick={() => navigate("/dashboard")}>Dashboard</Button>
+                  <Button variant="outline" onClick={logout}>Çıkış Yap</Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="outline" onClick={() => onAuthClick("login")}>Giriş Yap</Button>
+                  <Button className="btn-primary" onClick={() => onAuthClick("register")}>Ücretsiz Başla</Button>
+                </>
+              )}
             </div>
           </motion.div>
-        ))}
-      </ScrollArea>
-    </motion.div>
+        )}
+      </AnimatePresence>
+    </nav>
   );
 };
 
-// Main Dashboard Component
-const Dashboard = () => {
-  // State
+// Auth Modal
+const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
+  const { login, register } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (mode === "login") {
+        await login(formData.email, formData.password);
+        toast.success("Hoş geldiniz!");
+      } else {
+        await register(formData.name, formData.email, formData.password);
+        toast.success("Hesabınız oluşturuldu!");
+      }
+      onClose();
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Bir hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="neo-card max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-heading text-2xl text-center">
+            {mode === "login" ? "Tekrar Hoş Geldin!" : "Hayalini Oluştur"}
+          </DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+          {mode === "register" && (
+            <div>
+              <label className="text-sm font-medium mb-1 block">Adınız</label>
+              <Input
+                placeholder="Adınızı girin"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                required
+                data-testid="register-name-input"
+              />
+            </div>
+          )}
+          <div>
+            <label className="text-sm font-medium mb-1 block">E-posta</label>
+            <Input
+              type="email"
+              placeholder="ornek@email.com"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              required
+              data-testid="auth-email-input"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-1 block">Şifre</label>
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder="••••••••"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                required
+                data-testid="auth-password-input"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-1/2 -translate-y-1/2"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </Button>
+            </div>
+          </div>
+          <Button type="submit" className="w-full btn-primary" disabled={loading} data-testid="auth-submit-btn">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === "login" ? "Giriş Yap" : "Kayıt Ol"}
+          </Button>
+          <p className="text-center text-sm text-gray-500">
+            {mode === "login" ? "Hesabınız yok mu?" : "Zaten hesabınız var mı?"}{" "}
+            <button
+              type="button"
+              className="text-[#00A3FF] font-medium hover:underline"
+              onClick={() => setMode(mode === "login" ? "register" : "login")}
+            >
+              {mode === "login" ? "Ücretsiz Kayıt Ol" : "Giriş Yap"}
+            </button>
+          </p>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Hero Section
+const HeroSection = ({ onGetStarted }) => {
+  return (
+    <section className="pt-24 pb-32 px-4">
+      <div className="max-w-6xl mx-auto text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <Badge className="mb-6 bg-[#E6F3FF] text-[#00A3FF] border-0 px-4 py-2">
+            <Sparkles className="w-4 h-4 mr-2" />
+            Yeni Nesil AI Arkadaş
+          </Badge>
+          
+          <h1 className="font-heading text-5xl sm:text-6xl lg:text-7xl mb-6 leading-tight">
+            Hayat Boyu <span className="gradient-text">Zeka Arkadaşın</span>
+          </h1>
+          
+          <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto mb-10">
+            Bebeklikten yetişkinliğe seninle büyüyen, seni koruyan, 
+            öğreten ve eğlendiren kişisel AI arkadaşın.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button className="btn-primary text-lg px-8 py-6" onClick={onGetStarted} data-testid="hero-cta-btn">
+              Ücretsiz Arkadaşını Oluştur
+              <ChevronRight className="ml-2 w-5 h-5" />
+            </Button>
+            <Button variant="outline" className="btn-secondary text-lg px-8 py-6">
+              <Play className="mr-2 w-5 h-5" />
+              Nasıl Çalışır?
+            </Button>
+          </div>
+        </motion.div>
+
+        {/* Hero Visual */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.3, duration: 0.6 }}
+          className="mt-16 relative"
+        >
+          <div className="relative w-64 h-64 mx-auto animate-float">
+            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] opacity-20 blur-3xl" />
+            <div className="relative w-full h-full rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] p-1 animate-pulse-glow">
+              <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
+                <Brain className="w-24 h-24 text-[#00A3FF]" />
+              </div>
+            </div>
+          </div>
+          
+          {/* Floating Elements */}
+          <div className="absolute top-10 left-1/4 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "1s" }}>
+            <Baby className="w-6 h-6 text-purple-500" />
+          </div>
+          <div className="absolute top-20 right-1/4 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "2s" }}>
+            <GraduationCap className="w-6 h-6 text-green-500" />
+          </div>
+          <div className="absolute bottom-10 left-1/3 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "1.5s" }}>
+            <Shield className="w-6 h-6 text-blue-500" />
+          </div>
+          <div className="absolute bottom-20 right-1/3 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "0.5s" }}>
+            <Heart className="w-6 h-6 text-red-500" />
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
+// Features Section
+const FeaturesSection = () => {
+  const ageModes = [
+    {
+      id: "baby",
+      name: "Bebek",
+      age: "0-2 yaş",
+      icon: Baby,
+      color: "bg-purple-100 text-purple-600",
+      features: ["Uyku takibi", "Beslenme programı", "Doktor randevuları", "Gelişim rehberi"]
+    },
+    {
+      id: "child",
+      name: "Çocuk",
+      age: "3-12 yaş",
+      icon: Gamepad2,
+      color: "bg-green-100 text-green-600",
+      features: ["Ödev yardımı", "AR oyunlar", "Güvenli internet", "Hayal arkadaşı"]
+    },
+    {
+      id: "teen",
+      name: "Genç",
+      age: "13-18 yaş",
+      icon: GraduationCap,
+      color: "bg-yellow-100 text-yellow-600",
+      features: ["Eğitim desteği", "Kariyer rehberliği", "Sosyal beceriler", "Siber güvenlik"]
+    },
+    {
+      id: "adult",
+      name: "Yetişkin",
+      age: "18+ yaş",
+      icon: Briefcase,
+      color: "bg-blue-100 text-blue-600",
+      features: ["İş yönetimi", "Sunum hazırlama", "Alışveriş asistanı", "Yaşam koçluğu"]
+    }
+  ];
+
+  return (
+    <section id="features" className="py-24 px-4 bg-white">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-16">
+          <Badge className="mb-4 bg-[#EEF8F4] text-green-600 border-0">
+            <Zap className="w-4 h-4 mr-2" />
+            Her Yaşa Uygun
+          </Badge>
+          <h2 className="font-heading text-4xl sm:text-5xl mb-4">
+            Seninle Birlikte Büyüyor
+          </h2>
+          <p className="text-gray-600 max-w-xl mx-auto">
+            MEAI, bebeklikten yetişkinliğe her aşamada yanınızda
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {ageModes.map((mode, i) => (
+            <motion.div
+              key={mode.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="neo-card p-6"
+              data-testid={`feature-card-${mode.id}`}
+            >
+              <div className={`feature-icon ${mode.color} mb-4`}>
+                <mode.icon className="w-6 h-6" />
+              </div>
+              <h3 className="font-heading text-xl mb-1">{mode.name}</h3>
+              <p className="text-sm text-gray-500 mb-4">{mode.age}</p>
+              <ul className="space-y-2">
+                {mode.features.map((feature, j) => (
+                  <li key={j} className="flex items-center text-sm">
+                    <Check className="w-4 h-4 text-green-500 mr-2" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Safety Features */}
+        <div className="mt-16 neo-card p-8 bg-gradient-to-r from-blue-50 to-purple-50">
+          <div className="flex flex-col md:flex-row items-center gap-8">
+            <div className="flex-shrink-0">
+              <div className="w-20 h-20 rounded-full bg-white shadow-lg flex items-center justify-center">
+                <Shield className="w-10 h-10 text-[#00A3FF]" />
+              </div>
+            </div>
+            <div className="flex-1 text-center md:text-left">
+              <h3 className="font-heading text-2xl mb-2">Aile Güvenlik Merkezi</h3>
+              <p className="text-gray-600 mb-4">
+                Siber zorbalık koruması, zararlı içerik filtreleme, ekran süresi takibi ve ebeveyn kontrolleri ile çocuklarınız güvende.
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center md:justify-start">
+                <Badge variant="outline"><Lock className="w-3 h-3 mr-1" /> İçerik Filtresi</Badge>
+                <Badge variant="outline"><Eye className="w-3 h-3 mr-1" /> Ebeveyn Modu</Badge>
+                <Badge variant="outline"><AlertTriangle className="w-3 h-3 mr-1" /> Tehdit Algılama</Badge>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Pricing Section
+const PricingSection = ({ onSelectPlan }) => {
+  const plans = [
+    {
+      id: "starter",
+      name: "Başlangıç",
+      price: "0",
+      period: "Ücretsiz",
+      features: ["1 AI Arkadaş", "Günlük 10 mesaj", "Temel sohbet", "Web erişimi"],
+      cta: "Ücretsiz Başla",
+      popular: false
+    },
+    {
+      id: "premium",
+      name: "Premium",
+      price: "99",
+      period: "/ ay",
+      features: ["3 AI Arkadaş", "Sınırsız mesaj", "Sesli komut", "AR oyunlar", "Alışveriş asistanı", "Öncelikli destek"],
+      cta: "Premium'a Geç",
+      popular: true
+    },
+    {
+      id: "family",
+      name: "Aile",
+      price: "199",
+      period: "/ ay",
+      features: ["10 AI Arkadaş", "Tüm Premium özellikler", "Ebeveyn kontrolleri", "Güvenlik filtreleri", "Aile panosu", "Çoklu profil"],
+      cta: "Aile Planı",
+      popular: false
+    },
+    {
+      id: "lifetime",
+      name: "Ömür Boyu",
+      price: "999",
+      period: "Tek seferlik",
+      features: ["Sınırsız AI Arkadaş", "Tüm özellikler", "Gelecek güncellemeler", "VIP destek", "Erken erişim", "Özel avatar"],
+      cta: "Ömür Boyu Al",
+      popular: false
+    }
+  ];
+
+  return (
+    <section id="pricing" className="py-24 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-16">
+          <Badge className="mb-4 bg-[#FFF5D1] text-yellow-600 border-0">
+            <Star className="w-4 h-4 mr-2" />
+            Basit Fiyatlandırma
+          </Badge>
+          <h2 className="font-heading text-4xl sm:text-5xl mb-4">
+            Hayalini Seç
+          </h2>
+          <p className="text-gray-600 max-w-xl mx-auto">
+            Her bütçeye uygun planlarla AI arkadaşını oluştur
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {plans.map((plan, i) => (
+            <motion.div
+              key={plan.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className={`neo-card p-6 ${plan.popular ? "pricing-popular" : ""}`}
+              data-testid={`pricing-card-${plan.id}`}
+            >
+              <h3 className="font-heading text-xl mb-2">{plan.name}</h3>
+              <div className="flex items-baseline mb-4">
+                <span className="font-heading text-4xl">{plan.price}₺</span>
+                <span className="text-gray-500 ml-1">{plan.period}</span>
+              </div>
+              <ul className="space-y-3 mb-6">
+                {plan.features.map((feature, j) => (
+                  <li key={j} className="flex items-center text-sm">
+                    <Check className="w-4 h-4 text-green-500 mr-2 flex-shrink-0" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <Button
+                className={plan.popular ? "w-full btn-primary" : "w-full btn-secondary"}
+                onClick={() => onSelectPlan(plan.id)}
+                data-testid={`select-plan-${plan.id}`}
+              >
+                {plan.cta}
+              </Button>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Footer
+const Footer = () => {
+  return (
+    <footer className="bg-[#1C1C1C] text-white py-16 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-heading text-xl">MEAI</span>
+          </div>
+          <p className="text-gray-400 text-sm">
+            © 2026 MEAI - Hayat Hayal Zeka Arkadaşı. Tüm hakları saklıdır.
+          </p>
+          <div className="flex gap-4">
+            <a href="#" className="text-gray-400 hover:text-white transition-colors">Gizlilik</a>
+            <a href="#" className="text-gray-400 hover:text-white transition-colors">Şartlar</a>
+            <a href="#" className="text-gray-400 hover:text-white transition-colors">İletişim</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+// Landing Page
+const LandingPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [authModal, setAuthModal] = useState({ open: false, mode: "register" });
+
+  const handleGetStarted = () => {
+    if (user) {
+      navigate("/dashboard");
+    } else {
+      setAuthModal({ open: true, mode: "register" });
+    }
+  };
+
+  const handleSelectPlan = (planId) => {
+    if (user) {
+      if (planId === "starter") {
+        navigate("/dashboard");
+      } else {
+        navigate(`/dashboard?upgrade=${planId}`);
+      }
+    } else {
+      setAuthModal({ open: true, mode: "register" });
+    }
+  };
+
+  return (
+    <div className="min-h-screen">
+      <Navigation onAuthClick={(mode) => setAuthModal({ open: true, mode })} />
+      <HeroSection onGetStarted={handleGetStarted} />
+      <FeaturesSection />
+      <PricingSection onSelectPlan={handleSelectPlan} />
+      <Footer />
+      <AuthModal
+        isOpen={authModal.open}
+        onClose={() => setAuthModal({ ...authModal, open: false })}
+        mode={authModal.mode}
+        setMode={(mode) => setAuthModal({ ...authModal, mode })}
+      />
+      <Toaster position="top-center" />
+    </div>
+  );
+};
+
+// Dashboard Components (Part 2 will continue in App.css imports)
+// Export default App with routes
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-[#00A3FF]" />
+      </div>
+    );
+  }
+  
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  
+  return children;
+};
+
+// Dashboard Page (Simplified for initial load)
+const DashboardPage = () => {
+  const { user, token, logout } = useAuth();
+  const navigate = useNavigate();
+  const [companions, setCompanions] = useState([]);
+  const [selectedCompanion, setSelectedCompanion] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [sessionId] = useState(() => `session-${Date.now()}`);
-  const [devices, setDevices] = useState([]);
-  const [healthData, setHealthData] = useState([]);
-  const [fenerbahceMatches, setFenerbahceMatches] = useState([]);
-  const [fenerbahceStats, setFenerbahceStats] = useState(null);
-  const [weather, setWeather] = useState(null);
-  const [notifications, setNotifications] = useState([]);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [calendarDate, setCalendarDate] = useState(new Date());
-  const [calendarEvents, setCalendarEvents] = useState([]);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  
+  const [loading, setLoading] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [ageMode, setAgeMode] = useState("child");
   const chatEndRef = useRef(null);
-  const audioRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
 
-  // Fetch initial data
+  const headers = { Authorization: `Bearer ${token}` };
+
   useEffect(() => {
-    fetchDevices();
-    fetchHealthData();
-    fetchFenerbahceData();
-    fetchWeather();
-    fetchNotifications();
-    fetchCalendarEvents();
-    fetchChatHistory();
+    fetchCompanions();
   }, []);
 
-  // Auto scroll chat
+  useEffect(() => {
+    if (selectedCompanion) {
+      fetchChatHistory(selectedCompanion.id);
+    }
+  }, [selectedCompanion]);
+
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const fetchChatHistory = async () => {
+  const fetchCompanions = async () => {
     try {
-      const response = await axios.get(`${API}/chat/history/${sessionId}`);
-      if (response.data.messages) {
-        setMessages(response.data.messages);
+      const response = await axios.get(`${API}/companions`, { headers });
+      setCompanions(response.data.companions);
+      if (response.data.companions.length > 0 && !selectedCompanion) {
+        setSelectedCompanion(response.data.companions[0]);
       }
+    } catch (error) {
+      console.error("Error fetching companions:", error);
+    }
+  };
+
+  const fetchChatHistory = async (companionId) => {
+    try {
+      const response = await axios.get(`${API}/chat/history/${companionId}`, { headers });
+      setMessages(response.data.messages);
     } catch (error) {
       console.error("Error fetching chat history:", error);
     }
   };
 
-  const fetchDevices = async () => {
+  const createCompanion = async (data) => {
     try {
-      const response = await axios.get(`${API}/smarthome/devices`);
-      setDevices(response.data.devices);
+      const response = await axios.post(`${API}/companions`, data, { headers });
+      toast.success(`${data.name} oluşturuldu!`);
+      setCompanions([...companions, response.data.companion]);
+      setSelectedCompanion(response.data.companion);
+      setShowCreateModal(false);
     } catch (error) {
-      console.error("Error fetching devices:", error);
+      toast.error(error.response?.data?.detail || "Bir hata oluştu");
     }
   };
 
-  const fetchHealthData = async () => {
-    try {
-      const response = await axios.get(`${API}/health/data/user-1`);
-      setHealthData(response.data.health_data);
-    } catch (error) {
-      console.error("Error fetching health data:", error);
-    }
-  };
-
-  const fetchFenerbahceData = async () => {
-    try {
-      const [matchesRes, statsRes] = await Promise.all([
-        axios.get(`${API}/fenerbahce/matches`),
-        axios.get(`${API}/fenerbahce/stats`),
-      ]);
-      setFenerbahceMatches(matchesRes.data.matches);
-      setFenerbahceStats(statsRes.data.stats);
-    } catch (error) {
-      console.error("Error fetching Fenerbahce data:", error);
-    }
-  };
-
-  const fetchWeather = async () => {
-    try {
-      const response = await axios.get(`${API}/weather`);
-      setWeather(response.data.weather);
-    } catch (error) {
-      console.error("Error fetching weather:", error);
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await axios.get(`${API}/notifications`);
-      setNotifications(response.data.notifications);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    }
-  };
-
-  const fetchCalendarEvents = async () => {
-    try {
-      const response = await axios.get(`${API}/calendar/events`);
-      setCalendarEvents(response.data.events);
-    } catch (error) {
-      console.error("Error fetching calendar events:", error);
-    }
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || isLoading) return;
+  const sendMessage = async () => {
+    if (!inputMessage.trim() || !selectedCompanion || loading) return;
 
     const userMessage = {
       id: Date.now().toString(),
       role: "user",
       content: inputMessage,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString()
     };
-
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages(prev => [...prev, userMessage]);
     setInputMessage("");
-    setIsLoading(true);
+    setLoading(true);
 
     try {
       const response = await axios.post(`${API}/chat`, {
-        session_id: sessionId,
-        message: inputMessage,
-      });
+        companion_id: selectedCompanion.id,
+        message: inputMessage
+      }, { headers });
 
       const assistantMessage = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
         content: response.data.response,
-        timestamp: new Date().toISOString(),
+        timestamp: new Date().toISOString()
       };
-
-      setMessages((prev) => [...prev, assistantMessage]);
-
-      // Text-to-speech
-      if (voiceEnabled) {
-        speakText(response.data.response);
-      }
+      setMessages(prev => [...prev, assistantMessage]);
     } catch (error) {
-      console.error("Error sending message:", error);
       toast.error("Mesaj gönderilemedi");
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
-
-  const speakText = async (text) => {
-    try {
-      setIsSpeaking(true);
-      const response = await axios.post(
-        `${API}/tts/base64`,
-        { text, voice: "nova" },
-        { timeout: 30000 }
-      );
-
-      const audio = new Audio(`data:audio/mp3;base64,${response.data.audio}`);
-      audioRef.current = audio;
-      
-      audio.onended = () => {
-        setIsSpeaking(false);
-      };
-      
-      audio.play();
-    } catch (error) {
-      console.error("TTS error:", error);
-      setIsSpeaking(false);
-    }
-  };
-
-  const stopSpeaking = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-    setIsSpeaking(false);
-  };
-
-  const startListening = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      const chunks = [];
-
-      mediaRecorder.ondataavailable = (e) => {
-        chunks.push(e.data);
-      };
-
-      mediaRecorder.onstop = async () => {
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        const formData = new FormData();
-        formData.append("file", blob, "audio.webm");
-
-        try {
-          const response = await axios.post(`${API}/stt`, formData, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
-          if (response.data.text) {
-            setInputMessage(response.data.text);
-          }
-        } catch (error) {
-          console.error("STT error:", error);
-          toast.error("Ses tanıma başarısız");
-        }
-        
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      mediaRecorder.start();
-      setIsListening(true);
-      
-      // Auto stop after 10 seconds
-      setTimeout(() => {
-        if (mediaRecorderRef.current?.state === "recording") {
-          stopListening();
-        }
-      }, 10000);
-    } catch (error) {
-      console.error("Microphone error:", error);
-      toast.error("Mikrofon erişimi reddedildi");
-    }
-  };
-
-  const stopListening = () => {
-    if (mediaRecorderRef.current?.state === "recording") {
-      mediaRecorderRef.current.stop();
-    }
-    setIsListening(false);
-  };
-
-  const handleDeviceToggle = async (deviceId, status) => {
-    try {
-      await axios.put(`${API}/smarthome/devices/${deviceId}?status=${status}`);
-      setDevices((prev) =>
-        prev.map((d) => (d.id === deviceId ? { ...d, status } : d))
-      );
-      toast.success(status ? "Cihaz açıldı" : "Cihaz kapatıldı");
-    } catch (error) {
-      console.error("Error toggling device:", error);
-    }
-  };
-
-  const handleDeviceValueChange = async (deviceId, value) => {
-    try {
-      await axios.put(`${API}/smarthome/devices/${deviceId}?value=${value}`);
-      setDevices((prev) =>
-        prev.map((d) => (d.id === deviceId ? { ...d, value } : d))
-      );
-    } catch (error) {
-      console.error("Error updating device value:", error);
-    }
-  };
-
-  const clearChat = async () => {
-    try {
-      await axios.delete(`${API}/chat/history/${sessionId}`);
-      setMessages([]);
-      toast.success("Sohbet temizlendi");
-    } catch (error) {
-      console.error("Error clearing chat:", error);
-    }
-  };
-
-  const unreadNotifications = notifications.filter((n) => !n.read).length;
 
   return (
-    <div 
-      className="min-h-screen bg-[#030712] grid-bg"
-      style={{
-        backgroundImage: `url(https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/a13035e91d0697dd77acadc59cae5fba9703f06a3c4d07b81cf32b546cc77efa.png)`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
-      }}
-    >
-      {/* Header */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-black/50 border-b border-cyan-500/20">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              data-testid="mobile-menu-btn"
-            >
-              <Menu className="w-5 h-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
-                <span className="font-bold text-black text-lg">M</span>
-              </div>
-              <div>
-                <h1 className="font-bold text-lg tracking-tight" style={{ fontFamily: 'Unbounded' }}>
-                  <span className="text-cyan-400">Me</span>
-                </h1>
-                <p className="text-xs text-gray-500">JARVIS AI Assistant</p>
-              </div>
+    <div className="min-h-screen bg-[#FFFDF5]">
+      {/* Dashboard Header */}
+      <header className="sticky top-0 z-40 bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-white" />
             </div>
+            <span className="font-heading text-lg">MEAI</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setVoiceEnabled(!voiceEnabled)}
-              data-testid="voice-toggle-btn"
-            >
-              {voiceEnabled ? (
-                <Volume2 className="w-5 h-5 text-cyan-400" />
-              ) : (
-                <VolumeX className="w-5 h-5 text-gray-500" />
-              )}
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              onClick={() => setShowNotifications(true)}
-              data-testid="notifications-btn"
-            >
-              <Bell className="w-5 h-5" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center">
-                  {unreadNotifications}
-                </span>
-              )}
-            </Button>
-
+          <div className="flex items-center gap-3">
+            <Badge variant="outline" className="hidden sm:flex">
+              <Award className="w-3 h-3 mr-1" />
+              {user?.plan || "Starter"} Plan
+            </Badge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" data-testid="settings-btn">
-                  <Settings className="w-5 h-5" />
+                <Button variant="ghost" size="icon">
+                  <User className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={clearChat}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Sohbeti Temizle
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled>
+                  <span className="font-medium">{user?.name}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/")}>
+                  <Home className="w-4 h-4 mr-2" /> Ana Sayfa
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={logout}>
+                  <LogOut className="w-4 h-4 mr-2" /> Çıkış
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -804,247 +783,321 @@ const Dashboard = () => {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column - Chat */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* AI Core */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="glass-card p-6 text-center"
-              data-testid="ai-core-container"
-            >
-              <AICore
-                isListening={isListening}
-                isSpeaking={isSpeaking}
-                isThinking={isLoading}
-              />
-              <h2 className="text-xl font-bold mb-1" style={{ fontFamily: 'Unbounded' }}>
-                Merhaba, Ben <span className="text-cyan-400">Me</span>
-              </h2>
-              <p className="text-sm text-gray-400 mb-4">
-                Size nasıl yardımcı olabilirim?
-              </p>
-              
-              {/* Voice Controls */}
-              <div className="flex items-center justify-center gap-3">
-                <Button
-                  variant={isListening ? "destructive" : "default"}
-                  size="lg"
-                  className={`rounded-full ${isListening ? "animate-pulse" : ""}`}
-                  onClick={isListening ? stopListening : startListening}
-                  data-testid="voice-btn"
-                >
-                  {isListening ? (
-                    <MicOff className="w-5 h-5" />
-                  ) : (
-                    <Mic className="w-5 h-5" />
-                  )}
+          {/* Sidebar - Companions */}
+          <div className="lg:col-span-3 space-y-4">
+            <div className="neo-card p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-heading text-lg">AI Arkadaşlarım</h3>
+                <Button size="icon" variant="ghost" onClick={() => setShowCreateModal(true)} data-testid="create-companion-btn">
+                  <Plus className="w-4 h-4" />
                 </Button>
-                
-                {isSpeaking && (
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="rounded-full"
-                    onClick={stopSpeaking}
-                    data-testid="stop-speaking-btn"
-                  >
-                    <Pause className="w-5 h-5" />
+              </div>
+              
+              {companions.length === 0 ? (
+                <div className="text-center py-8">
+                  <Brain className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                  <p className="text-sm text-gray-500 mb-4">Henüz AI arkadaşın yok</p>
+                  <Button className="btn-primary" onClick={() => setShowCreateModal(true)}>
+                    <Plus className="w-4 h-4 mr-2" /> Arkadaş Oluştur
                   </Button>
-                )}
-              </div>
-            </motion.div>
-
-            {/* Chat Messages */}
-            <div className="glass-card p-4" data-testid="chat-container">
-              <ScrollArea className="h-[300px] pr-4">
-                {messages.length === 0 ? (
-                  <div className="text-center text-gray-500 py-8">
-                    <p>Henüz mesaj yok.</p>
-                    <p className="text-sm mt-2">Bir şeyler sorun veya mikrofonu kullanın!</p>
-                  </div>
-                ) : (
-                  messages.map((msg) => (
-                    <ChatMessage
-                      key={msg.id}
-                      message={msg}
-                      isUser={msg.role === "user"}
-                    />
-                  ))
-                )}
-                {isLoading && (
-                  <div className="flex items-center gap-2 text-gray-400">
-                    <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce" />
-                    <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                    <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
-                  </div>
-                )}
-                <div ref={chatEndRef} />
-              </ScrollArea>
-
-              {/* Input */}
-              <div className="flex gap-2 mt-4">
-                <Input
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
-                  placeholder="Mesajınızı yazın..."
-                  className="flex-1 bg-gray-900/50 border-gray-700"
-                  data-testid="chat-input"
-                />
-                <Button
-                  onClick={handleSendMessage}
-                  disabled={isLoading || !inputMessage.trim()}
-                  className="bg-cyan-500 hover:bg-cyan-600"
-                  data-testid="send-btn"
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column - Widgets */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Top Row - Weather & Health */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-              >
-                <WeatherCard weather={weather} />
-              </motion.div>
-              
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <HealthCard healthData={healthData} />
-              </motion.div>
-            </div>
-
-            {/* Fenerbahce */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <FenerbahceCard
-                matches={fenerbahceMatches}
-                stats={fenerbahceStats}
-              />
-            </motion.div>
-
-            {/* Smart Home */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="glass-card p-5"
-              data-testid="smart-home-panel"
-            >
-              <div className="flex items-center gap-2 mb-4">
-                <Home className="w-5 h-5 text-cyan-400" />
-                <h3 className="font-semibold text-lg">Akıllı Ev</h3>
-                <Badge variant="outline" className="ml-auto">
-                  {devices.filter((d) => d.status).length} Aktif
-                </Badge>
-              </div>
-              
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {devices.slice(0, 8).map((device) => (
-                  <DeviceCard
-                    key={device.id}
-                    device={device}
-                    onToggle={handleDeviceToggle}
-                    onValueChange={handleDeviceValueChange}
-                  />
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Calendar */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="glass-card p-5"
-              data-testid="calendar-panel"
-            >
-              <div className="flex items-center gap-2 mb-4">
-                <Calendar className="w-5 h-5 text-cyan-400" />
-                <h3 className="font-semibold text-lg">Takvim</h3>
-              </div>
-              
-              <div className="flex flex-col md:flex-row gap-4">
-                <CalendarComponent
-                  mode="single"
-                  selected={calendarDate}
-                  onSelect={setCalendarDate}
-                  className="rounded-md border border-gray-800"
-                />
-                
-                <div className="flex-1">
-                  <h4 className="text-sm font-medium text-gray-400 mb-3">Yaklaşan Etkinlikler</h4>
-                  <div className="space-y-2">
-                    {calendarEvents.slice(0, 3).map((event) => (
-                      <div
-                        key={event.id}
-                        className={`p-3 rounded-lg border ${
-                          event.type === "fenerbahce"
-                            ? "bg-yellow-500/10 border-yellow-500/20"
-                            : event.type === "health"
-                            ? "bg-pink-500/10 border-pink-500/20"
-                            : "bg-gray-800/50 border-gray-700/30"
-                        }`}
-                      >
-                        <p className="font-medium text-sm">{event.title}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Clock className="w-3 h-3 text-gray-500" />
-                          <span className="text-xs text-gray-500">
-                            {event.date} - {event.time}
-                          </span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {companions.map(companion => (
+                    <div
+                      key={companion.id}
+                      className={`p-3 rounded-xl cursor-pointer transition-all ${
+                        selectedCompanion?.id === companion.id
+                          ? "bg-[#E6F3FF] border border-[#00A3FF]"
+                          : "hover:bg-gray-50 border border-transparent"
+                      }`}
+                      onClick={() => setSelectedCompanion(companion)}
+                      data-testid={`companion-${companion.id}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center text-white font-bold">
+                          {companion.name[0]}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{companion.name}</p>
+                          <p className="text-xs text-gray-500">Seviye {companion.level || 1}</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* AI Passport */}
+            {selectedCompanion && (
+              <div className="glass-card p-4 bg-gradient-to-br from-blue-50 to-purple-50" data-testid="ai-passport">
+                <p className="font-mono text-xs text-gray-500 mb-2">AI PASAPORT</p>
+                <h4 className="font-heading text-lg">{selectedCompanion.name}</h4>
+                <p className="font-mono text-xs text-[#00A3FF] mb-3">{selectedCompanion.passport_id}</p>
+                <div className="flex gap-2 flex-wrap">
+                  <Badge variant="outline" className="text-xs">{selectedCompanion.personality}</Badge>
+                  <Badge variant="outline" className="text-xs">{selectedCompanion.age_mode}</Badge>
                 </div>
               </div>
-            </motion.div>
+            )}
+          </div>
+
+          {/* Main Chat Area */}
+          <div className="lg:col-span-6">
+            <div className="neo-card h-[calc(100vh-180px)] flex flex-col">
+              {selectedCompanion ? (
+                <>
+                  {/* Chat Header */}
+                  <div className="p-4 border-b flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center text-white font-bold">
+                      {selectedCompanion.name[0]}
+                    </div>
+                    <div>
+                      <p className="font-medium">{selectedCompanion.name}</p>
+                      <p className="text-xs text-green-500">Çevrimiçi</p>
+                    </div>
+                  </div>
+
+                  {/* Messages */}
+                  <ScrollArea className="flex-1 p-4">
+                    {messages.length === 0 ? (
+                      <div className="text-center py-12">
+                        <MessageCircle className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                        <p className="text-gray-500">Sohbete başla!</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {messages.map(msg => (
+                          <div
+                            key={msg.id}
+                            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                          >
+                            <div className={`max-w-[80%] p-4 ${msg.role === "user" ? "chat-user" : "chat-ai"}`}>
+                              <p className="text-sm">{msg.content}</p>
+                            </div>
+                          </div>
+                        ))}
+                        {loading && (
+                          <div className="flex justify-start">
+                            <div className="chat-ai p-4">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            </div>
+                          </div>
+                        )}
+                        <div ref={chatEndRef} />
+                      </div>
+                    )}
+                  </ScrollArea>
+
+                  {/* Input */}
+                  <div className="p-4 border-t">
+                    <div className="flex gap-2">
+                      <Input
+                        value={inputMessage}
+                        onChange={(e) => setInputMessage(e.target.value)}
+                        onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+                        placeholder="Mesajını yaz..."
+                        className="flex-1"
+                        data-testid="chat-input"
+                      />
+                      <Button onClick={sendMessage} disabled={loading} data-testid="send-message-btn">
+                        <Send className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="text-center">
+                    <Brain className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                    <p className="text-gray-500">AI arkadaşını seç veya oluştur</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Sidebar - Features */}
+          <div className="lg:col-span-3 space-y-4">
+            {/* Age Mode Selector */}
+            <div className="neo-card p-4">
+              <h3 className="font-heading text-sm mb-3">Yaş Modu</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {["baby", "child", "teen", "adult"].map(mode => (
+                  <button
+                    key={mode}
+                    className={`p-2 rounded-lg text-xs font-medium transition-all ${
+                      ageMode === mode ? "bg-[#1C1C1C] text-white" : "bg-gray-100 hover:bg-gray-200"
+                    }`}
+                    onClick={() => setAgeMode(mode)}
+                  >
+                    {mode === "baby" && "Bebek"}
+                    {mode === "child" && "Çocuk"}
+                    {mode === "teen" && "Genç"}
+                    {mode === "adult" && "Yetişkin"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick Features */}
+            <div className="neo-card p-4">
+              <h3 className="font-heading text-sm mb-3">Hızlı Erişim</h3>
+              <div className="space-y-2">
+                <button className="w-full p-3 rounded-lg bg-purple-50 flex items-center gap-3 hover:bg-purple-100 transition-colors">
+                  <Gamepad2 className="w-5 h-5 text-purple-500" />
+                  <span className="text-sm font-medium">AR Oyunlar</span>
+                </button>
+                <button className="w-full p-3 rounded-lg bg-green-50 flex items-center gap-3 hover:bg-green-100 transition-colors">
+                  <BookOpen className="w-5 h-5 text-green-500" />
+                  <span className="text-sm font-medium">Ödev Yardımı</span>
+                </button>
+                <button className="w-full p-3 rounded-lg bg-blue-50 flex items-center gap-3 hover:bg-blue-100 transition-colors">
+                  <ShoppingBag className="w-5 h-5 text-blue-500" />
+                  <span className="text-sm font-medium">Alışveriş</span>
+                </button>
+                <button className="w-full p-3 rounded-lg bg-red-50 flex items-center gap-3 hover:bg-red-100 transition-colors">
+                  <Shield className="w-5 h-5 text-red-500" />
+                  <span className="text-sm font-medium">Güvenlik</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </main>
+      </div>
 
-      {/* Notifications Panel */}
-      <AnimatePresence>
-        {showNotifications && (
-          <NotificationsPanel
-            notifications={notifications}
-            onClose={() => setShowNotifications(false)}
-          />
-        )}
-      </AnimatePresence>
+      {/* Create Companion Modal */}
+      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+        <DialogContent className="neo-card max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-2xl">Yeni AI Arkadaş</DialogTitle>
+          </DialogHeader>
+          <CompanionCreator onCreate={createCompanion} onCancel={() => setShowCreateModal(false)} />
+        </DialogContent>
+      </Dialog>
 
-      {/* Toast */}
-      <Toaster position="bottom-right" theme="dark" />
+      <Toaster position="top-center" />
     </div>
+  );
+};
+
+// Companion Creator Form
+const CompanionCreator = ({ onCreate, onCancel }) => {
+  const [formData, setFormData] = useState({
+    name: "",
+    personality: "friendly",
+    age_mode: "child",
+    traits: []
+  });
+
+  const personalities = [
+    { id: "friendly", name: "Arkadaş Canlısı", icon: Heart },
+    { id: "wise", name: "Bilge", icon: Brain },
+    { id: "playful", name: "Eğlenceli", icon: Gamepad2 },
+    { id: "protective", name: "Koruyucu", icon: Shield }
+  ];
+
+  const ageModes = [
+    { id: "baby", name: "Bebek" },
+    { id: "child", name: "Çocuk" },
+    { id: "teen", name: "Genç" },
+    { id: "adult", name: "Yetişkin" }
+  ];
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.name.trim()) {
+      toast.error("Lütfen bir isim girin");
+      return;
+    }
+    onCreate(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className="text-sm font-medium mb-1 block">Arkadaşının Adı</label>
+        <Input
+          placeholder="Örn: Luna, Max, Atlas..."
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          data-testid="companion-name-input"
+        />
+      </div>
+
+      <div>
+        <label className="text-sm font-medium mb-2 block">Kişilik</label>
+        <div className="grid grid-cols-2 gap-2">
+          {personalities.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              className={`p-3 rounded-xl border flex items-center gap-2 transition-all ${
+                formData.personality === p.id
+                  ? "border-[#00A3FF] bg-[#E6F3FF]"
+                  : "border-gray-200 hover:border-gray-300"
+              }`}
+              onClick={() => setFormData({ ...formData, personality: p.id })}
+            >
+              <p.icon className="w-4 h-4" />
+              <span className="text-sm font-medium">{p.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="text-sm font-medium mb-2 block">Yaş Modu</label>
+        <div className="grid grid-cols-4 gap-2">
+          {ageModes.map(mode => (
+            <button
+              key={mode.id}
+              type="button"
+              className={`p-2 rounded-lg text-xs font-medium transition-all ${
+                formData.age_mode === mode.id
+                  ? "bg-[#1C1C1C] text-white"
+                  : "bg-gray-100 hover:bg-gray-200"
+              }`}
+              onClick={() => setFormData({ ...formData, age_mode: mode.id })}
+            >
+              {mode.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex gap-3 pt-4">
+        <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
+          İptal
+        </Button>
+        <Button type="submit" className="flex-1 btn-primary" data-testid="create-companion-submit">
+          Oluştur
+        </Button>
+      </div>
+    </form>
   );
 };
 
 function App() {
   return (
-    <div className="App">
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<LandingPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </BrowserRouter>
-    </div>
+    </AuthProvider>
   );
 }
 

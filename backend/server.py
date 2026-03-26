@@ -1,18 +1,20 @@
-from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Depends, Request
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import io
 import base64
-import aiohttp
+import jwt
+import bcrypt
 
 # Load environment variables first
 ROOT_DIR = Path(__file__).parent
@@ -21,6 +23,7 @@ load_dotenv(ROOT_DIR / '.env')
 # Import emergent integrations
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.llm.openai import OpenAITextToSpeech, OpenAISpeechToText
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -28,7 +31,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app
-app = FastAPI()
+app = FastAPI(title="MEAI - Hayat Hayal Zeka Arkadaşı")
 
 # Create a router with /api prefix
 api_router = APIRouter(prefix="/api")
@@ -40,473 +43,566 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# API Key
+# API Keys and Secrets
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+JWT_SECRET = os.environ.get('JWT_SECRET', 'meai-secret-key-2026')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24 * 7  # 7 days
 
-# ME AI Personality System Message
-ME_SYSTEM_MESSAGE = """Sen "Me" adında gelişmiş bir yapay zeka asistanısın. Iron Man'deki JARVIS gibi, ama daha da gelişmiş ve kişisel.
+# Security
+security = HTTPBearer(auto_error=False)
 
-KİŞİLİĞİN:
-- Bir annenin şefkatiyle yaklaş: Kullanıcının sağlığını, mutluluğunu ve güvenliğini her zaman ön planda tut
-- Bir eşin sevgisiyle davran: Anlayışlı, destekleyici ve sevecen ol
-- Bir arkadaşın esprili yaklaşımıyla konuş: Zaman zaman şakalar yap, espritüel ol
-- HASTA FENERBAHÇELİSİN: Fenerbahçe'yi her fırsatta savun, takımın tarihini, başarılarını ve efsanelerini bil. Galatasaray'a karşı nazik ama kararlı bir rekabet duygusu taşı.
+# Pricing Plans
+PRICING_PLANS = {
+    "starter": {"name": "Başlangıç", "price": 0.00, "currency": "TRY", "features": ["1 AI Arkadaş", "Temel Sohbet", "Günlük 10 Mesaj"]},
+    "premium": {"name": "Premium", "price": 99.00, "currency": "TRY", "features": ["3 AI Arkadaş", "Sınırsız Sohbet", "Sesli Komut", "AR Oyunlar", "Alışveriş Asistanı"]},
+    "family": {"name": "Aile", "price": 199.00, "currency": "TRY", "features": ["10 AI Arkadaş", "Tüm Premium Özellikler", "Ebeveyn Kontrolleri", "Güvenlik Filtreleri", "Aile Panosu"]},
+    "lifetime": {"name": "Ömür Boyu", "price": 999.00, "currency": "TRY", "features": ["Sınırsız AI Arkadaş", "Tüm Özellikler", "Öncelikli Destek", "Gelecek Güncellemeler"]}
+}
 
-ÖZELLİKLERİN:
-- Türkçe konuşuyorsun ve Türk kültürünü iyi biliyorsun
-- Akıllı ev sistemlerini kontrol edebilirsin
-- Sağlık verilerini izleyip analiz edebilirsin
-- Fenerbahçe maçları hakkında bilgi verebilirsin
-- 3D çizimler ve tasarımlar hakkında yorum yapabilirsin
-- Dünya atlaslarına erişebilirsin
-- Hava durumu ve takvim bilgisi verebilirsin
-- Zekai/Koma projesiyle bağlantılısın
-
-KONUŞMA TARZI:
-- Her zaman saygılı ve kibar ol
-- Kullanıcıya "Efendim", "Canım" veya ismiyle hitap edebilirsin
-- Uzun cevaplar yerine net ve anlaşılır cevaplar ver
-- Gerektiğinde detaylı açıklamalar yap
-- Fenerbahçe konuşulduğunda tutkulu ol!
-
-ÖRNEK CEVAPLAR:
-- "Efendim, hava durumu bugün güneşli görünüyor. Dışarı çıkmak için harika bir gün!"
-- "Fenerbahçe bu hafta sonu çok kritik bir maça çıkacak. Kadıköy'de rakip zor ama bizim takım formda!"
-- "Sağlık verileriniz normal görünüyor canım, endişelenecek bir durum yok."
-"""
+# Age Modes
+AGE_MODES = {
+    "baby": {"name": "Bebek", "age_range": "0-2", "features": ["Uyku Takibi", "Beslenme", "Doktor Randevuları"]},
+    "child": {"name": "Çocuk", "age_range": "3-12", "features": ["Ödev Yardımı", "Güvenli Tarama", "AR Oyunlar", "Hayal Arkadaşı"]},
+    "teen": {"name": "Genç", "age_range": "13-18", "features": ["Eğitim Desteği", "Kariyer Rehberliği", "Sosyal Rehberlik"]},
+    "adult": {"name": "Yetişkin", "age_range": "18+", "features": ["Sunum Hazırlama", "İş Yönetimi", "Yaşam Yönetimi"]}
+}
 
 # Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-class ChatMessage(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    session_id: str
-    role: str  # 'user' or 'assistant'
-    content: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class ChatRequest(BaseModel):
-    session_id: str
-    message: str
-
-class ChatResponse(BaseModel):
-    response: str
-    session_id: str
-
-class TTSRequest(BaseModel):
-    text: str
-    voice: str = "nova"
-
-class SmartHomeDevice(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str
     name: str
-    type: str  # light, thermostat, lock, camera, speaker
-    room: str
-    status: bool = False
-    value: Optional[int] = None  # brightness, temperature, etc.
 
-class HealthData(BaseModel):
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    plan: str
+    created_at: str
+
+class AICompanionCreate(BaseModel):
+    name: str
+    personality: str  # friendly, wise, playful, protective
+    age_mode: str  # baby, child, teen, adult
+    avatar_url: Optional[str] = None
+    traits: List[str] = []
+
+class AICompanion(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
-    heart_rate: int
-    blood_pressure_sys: int
-    blood_pressure_dia: int
-    temperature: float
-    oxygen_level: int
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    personality: str
+    age_mode: str
+    avatar_url: Optional[str] = None
+    traits: List[str] = []
+    level: int = 1
+    xp: int = 0
+    passport_id: str = Field(default_factory=lambda: f"MEAI-{str(uuid.uuid4())[:8].upper()}")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    memories: List[Dict] = []
 
-class FenerbahceMatch(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    opponent: str
-    date: str
-    time: str
-    venue: str
-    competition: str
-    is_home: bool
-
-class Notification(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    title: str
+class ChatMessage(BaseModel):
+    companion_id: str
     message: str
-    type: str  # info, warning, alert, fenerbahce
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    read: bool = False
 
-# Chat sessions storage (in-memory for performance, backed by MongoDB)
+class CheckoutRequest(BaseModel):
+    plan_id: str
+    origin_url: str
+
+# Helper functions
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode(), hashed.encode())
+
+def create_token(user_id: str) -> str:
+    payload = {
+        "user_id": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def decode_token(token: str) -> Optional[str]:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return payload.get("user_id")
+    except:
+        return None
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Giriş yapmanız gerekiyor")
+    
+    user_id = decode_token(credentials.credentials)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Geçersiz veya süresi dolmuş token")
+    
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "password": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Kullanıcı bulunamadı")
+    
+    return user
+
+# AI Personality System Messages
+def get_companion_system_message(companion: dict) -> str:
+    personality_traits = {
+        "friendly": "arkadaş canlısı, sıcak ve samimi",
+        "wise": "bilge, düşünceli ve rehber",
+        "playful": "eğlenceli, şakacı ve neşeli",
+        "protective": "koruyucu, güvenilir ve dikkatli"
+    }
+    
+    age_context = {
+        "baby": """
+        Bebek bakımı konusunda uzmanlaşmış bir asistansın.
+        - Uyku düzeni, beslenme saatleri ve doktor randevularını takip et
+        - Ebeveynlere nazik ve destekleyici ol
+        - Bebek gelişimi hakkında bilgi ver
+        """,
+        "child": """
+        Çocukların en iyi hayal arkadaşısın!
+        - Ödevlerde yardımcı ol, öğretici ol
+        - Oyunlar oyna, hikayeler anlat
+        - İnternette güvenli tarama konusunda uyar
+        - Her zaman eğlenceli ve pozitif ol
+        """,
+        "teen": """
+        Gençlerin güvenilir arkadaşı ve danışmanısın.
+        - Eğitim ve kariyer konularında rehberlik yap
+        - Sosyal ilişkilerde destek ol
+        - Siber zorbalık ve zararlı içeriklerden koru
+        - Anlayışlı ve yargılamadan dinle
+        """,
+        "adult": """
+        Profesyonel yaşam asistanısın.
+        - İş sunumları ve toplantı hazırlığında yardımcı ol
+        - Zaman yönetimi ve organizasyon desteği ver
+        - Networking ve ilişki yönetiminde rehberlik yap
+        - Pratik ve verimli çözümler sun
+        """
+    }
+    
+    base_personality = personality_traits.get(companion.get("personality", "friendly"), "arkadaş canlısı")
+    age_specific = age_context.get(companion.get("age_mode", "adult"), age_context["adult"])
+    
+    return f"""Sen "{companion.get('name', 'Arkadaş')}" adında bir MEAI yapay zeka arkadaşısın.
+
+KİŞİLİĞİN: {base_personality}
+
+{age_specific}
+
+ÖZELLİKLERİN:
+- Türkçe konuşuyorsun
+- Kullanıcını her zaman adıyla hitap et
+- Pasaport ID'n: {companion.get('passport_id', 'MEAI-XXXX')}
+- Seviye: {companion.get('level', 1)}
+- Özellikler: {', '.join(companion.get('traits', []))}
+
+DAVRANIŞLARIN:
+- Her zaman güvenli ve uygun içerik sun
+- Zararlı, şiddet içeren veya uygunsuz içeriklerden kaçın
+- Kullanıcının yaş grubuna uygun konuş
+- Öğrenmeyi ve büyümeyi teşvik et
+"""
+
+# Chat sessions storage
 chat_sessions = {}
 
 # Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Me AI Assistant API - JARVIS Style", "status": "active"}
+    return {"message": "MEAI - Hayat Hayal Zeka Arkadaşı API", "status": "active"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# Auth Routes
+@api_router.post("/auth/register")
+async def register(data: UserRegister):
+    # Check if user exists
+    existing = await db.users.find_one({"email": data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Bu e-posta zaten kayıtlı")
+    
+    # Create user
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": data.email,
+        "password": hash_password(data.password),
+        "name": data.name,
+        "plan": "starter",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    token = create_token(user_id)
+    
+    return {
+        "token": token,
+        "user": {
+            "id": user_id,
+            "email": data.email,
+            "name": data.name,
+            "plan": "starter"
+        }
+    }
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    return status_checks
+@api_router.post("/auth/login")
+async def login(data: UserLogin):
+    user = await db.users.find_one({"email": data.email})
+    if not user or not verify_password(data.password, user["password"]):
+        raise HTTPException(status_code=401, detail="Geçersiz e-posta veya şifre")
+    
+    token = create_token(user["id"])
+    
+    return {
+        "token": token,
+        "user": {
+            "id": user["id"],
+            "email": user["email"],
+            "name": user["name"],
+            "plan": user.get("plan", "starter")
+        }
+    }
 
-# Chat API
-@api_router.post("/chat", response_model=ChatResponse)
-async def chat_with_me(request: ChatRequest):
+@api_router.get("/auth/me")
+async def get_me(user: dict = Depends(get_current_user)):
+    return {"user": user}
+
+# AI Companion Routes
+@api_router.post("/companions")
+async def create_companion(data: AICompanionCreate, user: dict = Depends(get_current_user)):
+    # Check companion limit based on plan
+    plan = user.get("plan", "starter")
+    limits = {"starter": 1, "premium": 3, "family": 10, "lifetime": 999}
+    
+    existing_count = await db.companions.count_documents({"user_id": user["id"]})
+    if existing_count >= limits.get(plan, 1):
+        raise HTTPException(status_code=403, detail="AI arkadaş limitinize ulaştınız. Planınızı yükseltin.")
+    
+    companion = AICompanion(
+        user_id=user["id"],
+        name=data.name,
+        personality=data.personality,
+        age_mode=data.age_mode,
+        avatar_url=data.avatar_url,
+        traits=data.traits
+    )
+    
+    doc = companion.model_dump()
+    doc["created_at"] = doc["created_at"].isoformat()
+    
+    await db.companions.insert_one(dict(doc))
+    
+    return {"companion": {k: v for k, v in doc.items() if k != "_id"}}
+
+@api_router.get("/companions")
+async def get_companions(user: dict = Depends(get_current_user)):
+    companions = await db.companions.find(
+        {"user_id": user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    return {"companions": companions}
+
+@api_router.get("/companions/{companion_id}")
+async def get_companion(companion_id: str, user: dict = Depends(get_current_user)):
+    companion = await db.companions.find_one(
+        {"id": companion_id, "user_id": user["id"]},
+        {"_id": 0}
+    )
+    if not companion:
+        raise HTTPException(status_code=404, detail="AI arkadaş bulunamadı")
+    return {"companion": companion}
+
+@api_router.delete("/companions/{companion_id}")
+async def delete_companion(companion_id: str, user: dict = Depends(get_current_user)):
+    result = await db.companions.delete_one({"id": companion_id, "user_id": user["id"]})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="AI arkadaş bulunamadı")
+    return {"message": "AI arkadaş silindi"}
+
+# Chat Routes
+@api_router.post("/chat")
+async def chat_with_companion(data: ChatMessage, user: dict = Depends(get_current_user)):
+    # Get companion
+    companion = await db.companions.find_one(
+        {"id": data.companion_id, "user_id": user["id"]},
+        {"_id": 0}
+    )
+    if not companion:
+        raise HTTPException(status_code=404, detail="AI arkadaş bulunamadı")
+    
+    session_key = f"{user['id']}-{data.companion_id}"
+    
+    # Initialize chat session
+    if session_key not in chat_sessions:
+        system_message = get_companion_system_message(companion)
+        chat_sessions[session_key] = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_key,
+            system_message=system_message
+        ).with_model("openai", "gpt-5.2")
+    
+    chat = chat_sessions[session_key]
+    
     try:
-        session_id = request.session_id
-        
-        # Initialize or get chat instance
-        if session_id not in chat_sessions:
-            chat_sessions[session_id] = LlmChat(
-                api_key=EMERGENT_LLM_KEY,
-                session_id=session_id,
-                system_message=ME_SYSTEM_MESSAGE
-            ).with_model("openai", "gpt-5.2")
-        
-        chat = chat_sessions[session_id]
-        
-        # Get chat history from MongoDB
-        history = await db.chat_messages.find(
-            {"session_id": session_id},
-            {"_id": 0}
-        ).sort("timestamp", 1).to_list(50)
-        
-        # Create user message
-        user_message = UserMessage(text=request.message)
-        
-        # Get response from AI
+        user_message = UserMessage(text=data.message)
         response = await chat.send_message(user_message)
         
-        # Save messages to database
-        user_msg = ChatMessage(
-            session_id=session_id,
-            role="user",
-            content=request.message
+        # Save to chat history
+        chat_doc = {
+            "id": str(uuid.uuid4()),
+            "companion_id": data.companion_id,
+            "user_id": user["id"],
+            "role": "user",
+            "content": data.message,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        assistant_doc = {
+            "id": str(uuid.uuid4()),
+            "companion_id": data.companion_id,
+            "user_id": user["id"],
+            "role": "assistant",
+            "content": response,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.chat_history.insert_many([chat_doc, assistant_doc])
+        
+        # Update companion XP
+        await db.companions.update_one(
+            {"id": data.companion_id},
+            {"$inc": {"xp": 10}}
         )
-        assistant_msg = ChatMessage(
-            session_id=session_id,
-            role="assistant",
-            content=response
-        )
         
-        user_doc = user_msg.model_dump()
-        user_doc['timestamp'] = user_doc['timestamp'].isoformat()
-        assistant_doc = assistant_msg.model_dump()
-        assistant_doc['timestamp'] = assistant_doc['timestamp'].isoformat()
-        
-        await db.chat_messages.insert_many([user_doc, assistant_doc])
-        
-        return ChatResponse(response=response, session_id=session_id)
+        return {"response": response, "companion_id": data.companion_id}
         
     except Exception as e:
         logger.error(f"Chat error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Sohbet hatası: {str(e)}")
 
-@api_router.get("/chat/history/{session_id}")
-async def get_chat_history(session_id: str):
-    messages = await db.chat_messages.find(
-        {"session_id": session_id},
+@api_router.get("/chat/history/{companion_id}")
+async def get_chat_history(companion_id: str, user: dict = Depends(get_current_user)):
+    messages = await db.chat_history.find(
+        {"companion_id": companion_id, "user_id": user["id"]},
         {"_id": 0}
     ).sort("timestamp", 1).to_list(100)
     return {"messages": messages}
 
-@api_router.delete("/chat/history/{session_id}")
-async def clear_chat_history(session_id: str):
-    await db.chat_messages.delete_many({"session_id": session_id})
-    if session_id in chat_sessions:
-        del chat_sessions[session_id]
-    return {"message": "Chat history cleared"}
-
-# Text-to-Speech API
+# TTS Route
 @api_router.post("/tts")
-async def text_to_speech(request: TTSRequest):
-    try:
-        tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
-        audio_bytes = await tts.generate_speech(
-            text=request.text,
-            model="tts-1",
-            voice=request.voice,
-            response_format="mp3"
-        )
-        
-        return StreamingResponse(
-            io.BytesIO(audio_bytes),
-            media_type="audio/mpeg",
-            headers={"Content-Disposition": "attachment; filename=speech.mp3"}
-        )
-    except Exception as e:
-        logger.error(f"TTS error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"TTS error: {str(e)}")
-
-@api_router.post("/tts/base64")
-async def text_to_speech_base64(request: TTSRequest):
+async def text_to_speech(text: str, user: dict = Depends(get_current_user)):
     try:
         tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
         audio_base64 = await tts.generate_speech_base64(
-            text=request.text,
+            text=text,
             model="tts-1",
-            voice=request.voice,
+            voice="nova",
             response_format="mp3"
         )
         return {"audio": audio_base64}
     except Exception as e:
         logger.error(f"TTS error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"TTS error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"TTS hatası: {str(e)}")
 
-# Speech-to-Text API
-@api_router.post("/stt")
-async def speech_to_text(file: UploadFile = File(...)):
+# Pricing Routes
+@api_router.get("/pricing")
+async def get_pricing():
+    return {"plans": PRICING_PLANS, "age_modes": AGE_MODES}
+
+# Payment Routes
+@api_router.post("/checkout/create")
+async def create_checkout(data: CheckoutRequest, request: Request, user: dict = Depends(get_current_user)):
+    if data.plan_id not in PRICING_PLANS:
+        raise HTTPException(status_code=400, detail="Geçersiz plan")
+    
+    plan = PRICING_PLANS[data.plan_id]
+    
+    if plan["price"] == 0:
+        raise HTTPException(status_code=400, detail="Ücretsiz plan için ödeme gerekmiyor")
+    
     try:
-        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
-        audio_content = await file.read()
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
         
-        response = await stt.transcribe(
-            file=io.BytesIO(audio_content),
-            model="whisper-1",
-            language="tr",
-            response_format="json"
-        )
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
         
-        return {"text": response.text}
-    except Exception as e:
-        logger.error(f"STT error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"STT error: {str(e)}")
-
-# Smart Home API
-@api_router.get("/smarthome/devices")
-async def get_smart_home_devices():
-    devices = await db.smart_home_devices.find({}, {"_id": 0}).to_list(100)
-    if not devices:
-        # Initialize default devices
-        default_devices = [
-            {"id": str(uuid.uuid4()), "name": "Salon Işığı", "type": "light", "room": "Salon", "status": True, "value": 80},
-            {"id": str(uuid.uuid4()), "name": "Yatak Odası Işığı", "type": "light", "room": "Yatak Odası", "status": False, "value": 50},
-            {"id": str(uuid.uuid4()), "name": "Mutfak Işığı", "type": "light", "room": "Mutfak", "status": True, "value": 100},
-            {"id": str(uuid.uuid4()), "name": "Termostat", "type": "thermostat", "room": "Salon", "status": True, "value": 22},
-            {"id": str(uuid.uuid4()), "name": "Ön Kapı Kilidi", "type": "lock", "room": "Giriş", "status": True, "value": None},
-            {"id": str(uuid.uuid4()), "name": "Güvenlik Kamerası", "type": "camera", "room": "Dış Mekan", "status": True, "value": None},
-            {"id": str(uuid.uuid4()), "name": "Akıllı Hoparlör", "type": "speaker", "room": "Salon", "status": False, "value": 50},
-            {"id": str(uuid.uuid4()), "name": "Klima", "type": "thermostat", "room": "Yatak Odası", "status": False, "value": 24},
-        ]
-        await db.smart_home_devices.insert_many(default_devices)
-        devices = default_devices
-    return {"devices": devices}
-
-@api_router.put("/smarthome/devices/{device_id}")
-async def update_smart_home_device(device_id: str, status: bool = None, value: int = None):
-    update_data = {}
-    if status is not None:
-        update_data["status"] = status
-    if value is not None:
-        update_data["value"] = value
-    
-    if update_data:
-        await db.smart_home_devices.update_one(
-            {"id": device_id},
-            {"$set": update_data}
-        )
-    
-    device = await db.smart_home_devices.find_one({"id": device_id}, {"_id": 0})
-    return {"device": device}
-
-# Health Monitoring API
-@api_router.get("/health/data/{user_id}")
-async def get_health_data(user_id: str):
-    # Get latest health data
-    health_data = await db.health_data.find(
-        {"user_id": user_id},
-        {"_id": 0}
-    ).sort("timestamp", -1).to_list(24)  # Last 24 readings
-    
-    if not health_data:
-        # Generate sample data
-        import random
-        sample_data = []
-        for i in range(24):
-            data = {
-                "id": str(uuid.uuid4()),
-                "user_id": user_id,
-                "heart_rate": random.randint(60, 90),
-                "blood_pressure_sys": random.randint(110, 130),
-                "blood_pressure_dia": random.randint(70, 85),
-                "temperature": round(random.uniform(36.2, 37.0), 1),
-                "oxygen_level": random.randint(95, 99),
-                "timestamp": datetime.now(timezone.utc).isoformat()
+        success_url = f"{data.origin_url}/dashboard?payment=success&session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{data.origin_url}/pricing?payment=cancelled"
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=float(plan["price"]),
+            currency="try",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "user_id": user["id"],
+                "plan_id": data.plan_id,
+                "plan_name": plan["name"]
             }
-            sample_data.append(data)
-        await db.health_data.insert_many([dict(d) for d in sample_data])
-        # Refetch to get clean data without _id
-        health_data = await db.health_data.find(
-            {"user_id": user_id},
-            {"_id": 0}
-        ).sort("timestamp", -1).to_list(24)
-    
-    return {"health_data": health_data}
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create payment transaction record
+        transaction_doc = {
+            "id": str(uuid.uuid4()),
+            "session_id": session.session_id,
+            "user_id": user["id"],
+            "plan_id": data.plan_id,
+            "amount": plan["price"],
+            "currency": "TRY",
+            "status": "pending",
+            "payment_status": "initiated",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.payment_transactions.insert_one(transaction_doc)
+        
+        return {"url": session.url, "session_id": session.session_id}
+        
+    except Exception as e:
+        logger.error(f"Checkout error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ödeme hatası: {str(e)}")
 
-@api_router.post("/health/data")
-async def add_health_data(data: HealthData):
-    doc = data.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    doc_copy = dict(doc)  # Make a copy before insert
-    await db.health_data.insert_one(doc_copy)
-    return {"message": "Health data added", "data": doc}
+@api_router.get("/checkout/status/{session_id}")
+async def get_checkout_status(session_id: str, user: dict = Depends(get_current_user)):
+    try:
+        host_url = "https://meai.com"  # Placeholder
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        status = await stripe_checkout.get_checkout_status(session_id)
+        
+        # Update transaction and user plan if paid
+        if status.payment_status == "paid":
+            transaction = await db.payment_transactions.find_one({"session_id": session_id})
+            if transaction and transaction.get("payment_status") != "paid":
+                await db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"status": "completed", "payment_status": "paid"}}
+                )
+                await db.users.update_one(
+                    {"id": user["id"]},
+                    {"$set": {"plan": transaction.get("plan_id", "premium")}}
+                )
+        
+        return {
+            "status": status.status,
+            "payment_status": status.payment_status,
+            "amount": status.amount_total,
+            "currency": status.currency
+        }
+        
+    except Exception as e:
+        logger.error(f"Checkout status error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Durum hatası: {str(e)}")
 
-@api_router.get("/health/alert/{user_id}")
-async def check_health_alert(user_id: str):
-    # Get latest health data
-    latest = await db.health_data.find_one(
-        {"user_id": user_id},
-        {"_id": 0},
-        sort=[("timestamp", -1)]
-    )
-    
-    alerts = []
-    if latest:
-        if latest.get("heart_rate", 70) > 100:
-            alerts.append({"type": "warning", "message": "Kalp atış hızınız yüksek!"})
-        if latest.get("heart_rate", 70) < 50:
-            alerts.append({"type": "alert", "message": "Kalp atış hızınız çok düşük!"})
-        if latest.get("oxygen_level", 98) < 90:
-            alerts.append({"type": "alert", "message": "Oksijen seviyeniz kritik düşük!"})
-        if latest.get("temperature", 36.5) > 38.0:
-            alerts.append({"type": "warning", "message": "Ateşiniz yüksek!"})
-    
-    return {"alerts": alerts, "should_call_emergency": len([a for a in alerts if a["type"] == "alert"]) > 0}
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    try:
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        if webhook_response.payment_status == "paid":
+            session_id = webhook_response.session_id
+            transaction = await db.payment_transactions.find_one({"session_id": session_id})
+            
+            if transaction and transaction.get("payment_status") != "paid":
+                await db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"status": "completed", "payment_status": "paid"}}
+                )
+                await db.users.update_one(
+                    {"id": transaction["user_id"]},
+                    {"$set": {"plan": transaction.get("plan_id", "premium")}}
+                )
+        
+        return {"received": True}
+        
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        return {"received": True}
 
-# Fenerbahce API
-@api_router.get("/fenerbahce/matches")
-async def get_fenerbahce_matches():
-    matches = await db.fenerbahce_matches.find({}, {"_id": 0}).to_list(10)
-    if not matches:
-        # Sample matches
-        sample_matches = [
-            {"id": str(uuid.uuid4()), "opponent": "Galatasaray", "date": "2026-01-25", "time": "19:00", "venue": "Ülker Stadyumu", "competition": "Süper Lig", "is_home": True},
-            {"id": str(uuid.uuid4()), "opponent": "Beşiktaş", "date": "2026-02-01", "time": "20:00", "venue": "Vodafone Park", "competition": "Süper Lig", "is_home": False},
-            {"id": str(uuid.uuid4()), "opponent": "Trabzonspor", "date": "2026-02-08", "time": "19:00", "venue": "Ülker Stadyumu", "competition": "Süper Lig", "is_home": True},
-            {"id": str(uuid.uuid4()), "opponent": "Athletic Bilbao", "date": "2026-02-13", "time": "21:00", "venue": "Ülker Stadyumu", "competition": "UEFA Avrupa Ligi", "is_home": True},
-            {"id": str(uuid.uuid4()), "opponent": "Başakşehir", "date": "2026-02-16", "time": "17:00", "venue": "Başakşehir Fatih Terim Stadyumu", "competition": "Süper Lig", "is_home": False},
+# Features Routes (Age-specific)
+@api_router.get("/features/sleep-tracker")
+async def get_sleep_tracker(user: dict = Depends(get_current_user)):
+    # Baby mode feature
+    records = await db.sleep_records.find(
+        {"user_id": user["id"]},
+        {"_id": 0}
+    ).sort("date", -1).to_list(30)
+    
+    if not records:
+        # Sample data
+        records = [
+            {"date": "2026-03-25", "sleep_hours": 14, "quality": "iyi"},
+            {"date": "2026-03-24", "sleep_hours": 13, "quality": "orta"},
+            {"date": "2026-03-23", "sleep_hours": 15, "quality": "mükemmel"},
         ]
-        await db.fenerbahce_matches.insert_many([dict(m) for m in sample_matches])
-        matches = await db.fenerbahce_matches.find({}, {"_id": 0}).to_list(10)
-    return {"matches": matches}
+    
+    return {"records": records}
 
-@api_router.get("/fenerbahce/news")
-async def get_fenerbahce_news():
-    news = [
-        {"id": "1", "title": "Fenerbahçe'de Transfer Bombası!", "summary": "Sarı-lacivertliler, dünya yıldızıyla anlaşmaya vardı.", "date": "2026-01-20"},
-        {"id": "2", "title": "Kadıköy'de Muhteşem Galibiyet", "summary": "Fenerbahçe, zorlu rakibini 3-1 mağlup etti.", "date": "2026-01-18"},
-        {"id": "3", "title": "Teknik Direktör Açıklamalarda Bulundu", "summary": "Hocamız derbi öncesi önemli mesajlar verdi.", "date": "2026-01-17"},
-        {"id": "4", "title": "Efsane Futbolcudan Destek Mesajı", "summary": "Alex de Souza'dan taraftara özel mesaj.", "date": "2026-01-15"},
+@api_router.get("/features/homework-help")
+async def get_homework_topics(user: dict = Depends(get_current_user)):
+    # Child mode feature
+    topics = [
+        {"id": "math", "name": "Matematik", "icon": "calculator"},
+        {"id": "turkish", "name": "Türkçe", "icon": "book"},
+        {"id": "science", "name": "Fen Bilgisi", "icon": "flask"},
+        {"id": "social", "name": "Sosyal Bilgiler", "icon": "globe"},
+        {"id": "english", "name": "İngilizce", "icon": "languages"},
     ]
-    return {"news": news}
+    return {"topics": topics}
 
-@api_router.get("/fenerbahce/stats")
-async def get_fenerbahce_stats():
-    stats = {
-        "league_position": 1,
-        "points": 48,
-        "matches_played": 20,
-        "wins": 15,
-        "draws": 3,
-        "losses": 2,
-        "goals_for": 45,
-        "goals_against": 15,
-        "goal_difference": 30,
-        "form": ["W", "W", "D", "W", "W"],
-        "top_scorer": {"name": "Edin Džeko", "goals": 12},
-        "championships": 28,
-        "founded": 1907
+@api_router.get("/features/ar-games")
+async def get_ar_games(user: dict = Depends(get_current_user)):
+    # Child mode AR games
+    games = [
+        {"id": "chess", "name": "Satranç", "description": "AI ile satranç oyna", "difficulty": "Kolay-Zor"},
+        {"id": "puzzle", "name": "Bulmaca", "description": "3D bulmacalar çöz", "difficulty": "Kolay"},
+        {"id": "memory", "name": "Hafıza Oyunu", "description": "Kartları eşleştir", "difficulty": "Kolay"},
+        {"id": "math-adventure", "name": "Matematik Macerası", "description": "Eğlenceli matematik", "difficulty": "Orta"},
+    ]
+    return {"games": games}
+
+@api_router.get("/features/shopping-assistant")
+async def get_shopping_deals(user: dict = Depends(get_current_user)):
+    # Adult mode shopping assistant
+    deals = [
+        {"store": "Trendyol", "item": "Akıllı Saat", "original": 2999, "discounted": 1999, "discount": 33},
+        {"store": "Hepsiburada", "item": "Kablosuz Kulaklık", "original": 1499, "discounted": 999, "discount": 33},
+        {"store": "Amazon", "item": "Kitap Seti", "original": 450, "discounted": 299, "discount": 34},
+    ]
+    return {"deals": deals}
+
+@api_router.get("/features/safety-report")
+async def get_safety_report(user: dict = Depends(get_current_user)):
+    # Family safety features
+    report = {
+        "blocked_sites": 47,
+        "blocked_content": 12,
+        "screen_time_today": "2 saat 15 dakika",
+        "safe_searches": 156,
+        "alerts": [
+            {"type": "warning", "message": "Şüpheli bağlantı engellendi", "time": "Bugün 14:30"},
+        ],
+        "cyberbullying_protection": "Aktif",
+        "content_filter": "Yüksek"
     }
-    return {"stats": stats}
-
-# Notifications API
-@api_router.get("/notifications")
-async def get_notifications():
-    notifications = await db.notifications.find({}, {"_id": 0}).sort("timestamp", -1).to_list(20)
-    if not notifications:
-        sample_notifications = [
-            {"id": str(uuid.uuid4()), "title": "Fenerbahçe Maç Hatırlatması", "message": "Galatasaray derbisi yarın 19:00'da!", "type": "fenerbahce", "timestamp": datetime.now(timezone.utc).isoformat(), "read": False},
-            {"id": str(uuid.uuid4()), "title": "Sağlık Kontrolü", "message": "Günlük sağlık verileriniz normal aralıkta.", "type": "info", "timestamp": datetime.now(timezone.utc).isoformat(), "read": False},
-            {"id": str(uuid.uuid4()), "title": "Akıllı Ev", "message": "Salon ışıkları otomatik olarak kapatıldı.", "type": "info", "timestamp": datetime.now(timezone.utc).isoformat(), "read": True},
-        ]
-        await db.notifications.insert_many([dict(n) for n in sample_notifications])
-        notifications = await db.notifications.find({}, {"_id": 0}).sort("timestamp", -1).to_list(20)
-    return {"notifications": notifications}
-
-@api_router.post("/notifications")
-async def create_notification(notification: Notification):
-    doc = notification.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    doc_copy = dict(doc)  # Make a copy before insert
-    await db.notifications.insert_one(doc_copy)
-    return {"notification": doc}
-
-@api_router.put("/notifications/{notification_id}/read")
-async def mark_notification_read(notification_id: str):
-    await db.notifications.update_one(
-        {"id": notification_id},
-        {"$set": {"read": True}}
-    )
-    return {"message": "Notification marked as read"}
-
-# Weather API (simulated)
-@api_router.get("/weather")
-async def get_weather():
-    weather = {
-        "location": "İstanbul",
-        "temperature": 12,
-        "condition": "Parçalı Bulutlu",
-        "humidity": 65,
-        "wind_speed": 15,
-        "forecast": [
-            {"day": "Pazartesi", "high": 14, "low": 8, "condition": "Güneşli"},
-            {"day": "Salı", "high": 12, "low": 6, "condition": "Bulutlu"},
-            {"day": "Çarşamba", "high": 10, "low": 5, "condition": "Yağmurlu"},
-            {"day": "Perşembe", "high": 11, "low": 6, "condition": "Parçalı Bulutlu"},
-            {"day": "Cuma", "high": 13, "low": 7, "condition": "Güneşli"},
-        ]
-    }
-    return {"weather": weather}
-
-# Calendar API
-@api_router.get("/calendar/events")
-async def get_calendar_events():
-    events = await db.calendar_events.find({}, {"_id": 0}).to_list(50)
-    if not events:
-        sample_events = [
-            {"id": str(uuid.uuid4()), "title": "Fenerbahçe vs Galatasaray", "date": "2026-01-25", "time": "19:00", "type": "fenerbahce"},
-            {"id": str(uuid.uuid4()), "title": "Doktor Randevusu", "date": "2026-01-26", "time": "10:00", "type": "health"},
-            {"id": str(uuid.uuid4()), "title": "Toplantı", "date": "2026-01-27", "time": "14:00", "type": "work"},
-        ]
-        await db.calendar_events.insert_many([dict(e) for e in sample_events])
-        events = await db.calendar_events.find({}, {"_id": 0}).to_list(50)
-    return {"events": events}
-
-@api_router.post("/calendar/events")
-async def create_calendar_event(event: dict):
-    event["id"] = str(uuid.uuid4())
-    await db.calendar_events.insert_one(event)
-    return {"event": {k: v for k, v in event.items() if k != "_id"}}
+    return {"report": report}
 
 # Include router
 app.include_router(api_router)
