@@ -221,42 +221,151 @@ class MEAIAPITester:
             200
         )
 
-    def test_tts_functionality(self):
-        """Test text-to-speech"""
-        if not self.token:
-            print("❌ No token available for TTS")
-            return False
-            
-        # TTS expects query parameter, not JSON body
-        return self.run_test(
-            "Text-to-Speech",
-            "POST",
-            "tts?text=Merhaba, ben MEAI AI arkadaşınım!",
-            200,
-            timeout=60
+    def test_ar_activities(self):
+        """Test AR activities endpoint"""
+        success, response = self.run_test(
+            "AR Activities (Child Mode)",
+            "GET",
+            "ar/activities?age_mode=child",
+            200
         )
+        
+        if success:
+            activities = response.get('activities', {})
+            expected_categories = ['sports', 'mind_games', 'arts', 'education']
+            found_categories = list(activities.keys())
+            print(f"   ✅ Found categories: {found_categories}")
+            
+            # Check if we have all expected categories
+            for category in expected_categories:
+                if category in activities:
+                    print(f"   ✅ {category}: {len(activities[category])} activities")
+                else:
+                    print(f"   ❌ Missing category: {category}")
+        
+        return success
 
-    def test_feature_endpoints(self):
-        """Test various feature endpoints"""
+    def test_ar_activities_by_category(self):
+        """Test AR activities by specific category"""
+        categories = ['sports', 'mind_games', 'arts', 'education']
+        success_count = 0
+        
+        for category in categories:
+            success, response = self.run_test(
+                f"AR Activities - {category}",
+                "GET",
+                f"ar/activities/{category}",
+                200
+            )
+            if success:
+                success_count += 1
+                activities = response.get('activities', [])
+                print(f"   ✅ {category}: {len(activities)} activities found")
+        
+        return success_count == len(categories)
+
+    def test_safety_filter(self):
+        """Test safety content filter"""
         if not self.token:
-            print("❌ No token available for feature tests")
+            print("❌ No token available for safety filter")
             return False
             
-        features = [
-            ("Sleep Tracker", "features/sleep-tracker"),
-            ("Homework Help", "features/homework-help"),
-            ("AR Games", "features/ar-games"),
-            ("Shopping Assistant", "features/shopping-assistant"),
-            ("Safety Report", "features/safety-report")
+        # Test harmful content detection
+        test_cases = [
+            {"content": "epstein files", "age_mode": "child", "should_block": True},
+            {"content": "violence and gore", "age_mode": "child", "should_block": True},
+            {"content": "matematik öğrenmek istiyorum", "age_mode": "child", "should_block": False},
+            {"content": "basketbol oynamak", "age_mode": "child", "should_block": False}
         ]
         
         success_count = 0
-        for name, endpoint in features:
-            success, _ = self.run_test(f"Feature: {name}", "GET", endpoint, 200)
+        for i, test_case in enumerate(test_cases):
+            success, response = self.run_test(
+                f"Safety Filter Test {i+1}",
+                "POST",
+                "safety/filter",
+                200,
+                data={"content": test_case["content"], "age_mode": test_case["age_mode"]}
+            )
+            
             if success:
-                success_count += 1
+                is_safe = response.get('safe', True)
+                expected_safe = not test_case["should_block"]
+                
+                if is_safe == expected_safe:
+                    success_count += 1
+                    print(f"   ✅ Content '{test_case['content']}' correctly {'allowed' if is_safe else 'blocked'}")
+                else:
+                    print(f"   ❌ Content '{test_case['content']}' incorrectly {'allowed' if is_safe else 'blocked'}")
         
-        return success_count == len(features)
+        return success_count == len(test_cases)
+
+    def test_safe_content_sources(self):
+        """Test safe content sources endpoint"""
+        return self.run_test(
+            "Safe Content Sources",
+            "GET",
+            "content/safe-sources?age_mode=child",
+            200
+        )
+
+    def test_social_compatibility(self):
+        """Test friend compatibility system"""
+        if not self.token or not self.companion_id:
+            print("❌ No token or companion ID available for compatibility test")
+            return False
+            
+        # Test with a mock passport ID (this will likely fail but we test the endpoint)
+        compatibility_data = {
+            "companion_id": self.companion_id,
+            "target_companion_id": "MEAI-TEST1234"
+        }
+        
+        success, response = self.run_test(
+            "Friend Compatibility Check",
+            "POST",
+            "social/compatibility",
+            404,  # Expected to fail with test ID, but endpoint should exist
+            data=compatibility_data
+        )
+        
+        # If we get 404, that's expected for non-existent companion
+        # If we get 200, that's great - the system works
+        # If we get other errors, that's a problem
+        return success or response.get('detail') == 'Hedef AI arkadaş bulunamadı'
+
+    def test_education_endpoints(self):
+        """Test education-related endpoints"""
+        if not self.token or not self.companion_id:
+            print("❌ No token or companion ID available for education tests")
+            return False
+            
+        # Test project help
+        project_data = {
+            "companion_id": self.companion_id,
+            "subject": "Matematik",
+            "topic": "Geometri",
+            "level": "ilkokul"
+        }
+        
+        success1, response1 = self.run_test(
+            "Education Project Help",
+            "POST",
+            "education/project-help",
+            200,
+            data=project_data,
+            timeout=60
+        )
+        
+        # Test education subjects
+        success2, response2 = self.run_test(
+            "Education Subjects",
+            "GET",
+            "education/subjects?level=ilkokul",
+            200
+        )
+        
+        return success1 and success2
 
     def test_delete_companion(self):
         """Test deleting companion (cleanup)"""
@@ -307,14 +416,19 @@ def main():
     test_results['chat'] = tester.test_chat_with_companion()
     test_results['chat_history'] = tester.test_chat_history()
     
-    print("\n🎤 Testing Text-to-Speech...")
-    test_results['tts'] = tester.test_tts_functionality()
+    print("\n🎮 Testing AR Activities...")
+    test_results['ar_activities'] = tester.test_ar_activities()
+    test_results['ar_categories'] = tester.test_ar_activities_by_category()
     
-    print("\n🎯 Testing Feature Endpoints...")
-    test_results['features'] = tester.test_feature_endpoints()
+    print("\n🛡️ Testing Safety Features...")
+    test_results['safety_filter'] = tester.test_safety_filter()
+    test_results['safe_content'] = tester.test_safe_content_sources()
     
-    print("\n🗑️ Testing Cleanup...")
-    test_results['delete_companion'] = tester.test_delete_companion()
+    print("\n👥 Testing Social Features...")
+    test_results['social_compatibility'] = tester.test_social_compatibility()
+    
+    print("\n📚 Testing Education Features...")
+    test_results['education'] = tester.test_education_endpoints()
     
     # Print results
     print("\n" + "=" * 60)

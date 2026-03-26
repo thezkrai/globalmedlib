@@ -9,19 +9,22 @@ import {
   MessageCircle, Mic, Send, Settings, LogOut, Plus, Trash2, ChevronRight,
   Star, Check, X, Menu, Home, ShoppingBag, Gamepad2, BookOpen, Moon,
   Sun, Bell, Lock, Eye, EyeOff, Play, Award, Zap, Globe, Calendar,
-  Clock, TrendingUp, AlertTriangle, Volume2, VolumeX, Loader2, User
+  Clock, TrendingUp, AlertTriangle, Volume2, VolumeX, Loader2, User,
+  Trophy, Target, Music, Palette, Code, Youtube, Search, UserPlus,
+  BadgeCheck, Dumbbell, Swords, Puzzle, PenTool, Languages, FlaskConical,
+  Calculator, History, MapPin, Video, Filter, RefreshCw
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Badge } from "./components/ui/badge";
 import { ScrollArea } from "./components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Progress } from "./components/ui/progress";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "./components/ui/dialog";
 import {
   DropdownMenu,
@@ -91,11 +94,34 @@ const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const refreshUser = () => fetchUser();
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, fetchUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
+};
+
+// Activity Icons Map
+const activityIcons = {
+  basketball: Dumbbell,
+  football: Target,
+  tennis: Target,
+  volleyball: Target,
+  swimming: Dumbbell,
+  chess: Swords,
+  puzzle: Puzzle,
+  memory: Brain,
+  sudoku: Calculator,
+  ballet: Music,
+  dance: Music,
+  drawing: PenTool,
+  music: Music,
+  math_adventure: Calculator,
+  science_lab: FlaskConical,
+  language: Languages,
+  coding: Code,
 };
 
 // Navigation Component
@@ -114,9 +140,9 @@ const Navigation = ({ onAuthClick }) => {
           <span className="font-heading text-xl">MEAI</span>
         </div>
 
-        {/* Desktop Menu */}
         <div className="hidden md:flex items-center gap-6">
           <a href="#features" className="text-sm font-medium hover:text-[#00A3FF] transition-colors">Özellikler</a>
+          <a href="#activities" className="text-sm font-medium hover:text-[#00A3FF] transition-colors">AR Aktiviteler</a>
           <a href="#pricing" className="text-sm font-medium hover:text-[#00A3FF] transition-colors">Fiyatlar</a>
           {user ? (
             <DropdownMenu>
@@ -147,13 +173,11 @@ const Navigation = ({ onAuthClick }) => {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
         <Button variant="ghost" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
           <Menu className="w-5 h-5" />
         </Button>
       </div>
 
-      {/* Mobile Menu */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -164,6 +188,7 @@ const Navigation = ({ onAuthClick }) => {
           >
             <div className="flex flex-col gap-3">
               <a href="#features" className="text-sm font-medium">Özellikler</a>
+              <a href="#activities" className="text-sm font-medium">AR Aktiviteler</a>
               <a href="#pricing" className="text-sm font-medium">Fiyatlar</a>
               {user ? (
                 <>
@@ -288,7 +313,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
 // Hero Section
 const HeroSection = ({ onGetStarted }) => {
   return (
-    <section className="pt-24 pb-32 px-4">
+    <section className="pt-24 pb-20 px-4">
       <div className="max-w-6xl mx-auto text-center">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -297,60 +322,157 @@ const HeroSection = ({ onGetStarted }) => {
         >
           <Badge className="mb-6 bg-[#E6F3FF] text-[#00A3FF] border-0 px-4 py-2">
             <Sparkles className="w-4 h-4 mr-2" />
-            Yeni Nesil AI Arkadaş
+            Hayat Boyu Arkadaş
           </Badge>
           
           <h1 className="font-heading text-5xl sm:text-6xl lg:text-7xl mb-6 leading-tight">
-            Hayat Boyu <span className="gradient-text">Zeka Arkadaşın</span>
+            Seninle <span className="gradient-text">Büyüyen</span> AI
           </h1>
           
           <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto mb-10">
-            Bebeklikten yetişkinliğe seninle büyüyen, seni koruyan, 
-            öğreten ve eğlendiren kişisel AI arkadaşın.
+            Basketbol, satranç, bale... Her aktivitede yanında! 
+            Ödevlerinde yardımcı, internette koruyucu, hayatında arkadaş.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button className="btn-primary text-lg px-8 py-6" onClick={onGetStarted} data-testid="hero-cta-btn">
-              Ücretsiz Arkadaşını Oluştur
+              Arkadaşını Oluştur
               <ChevronRight className="ml-2 w-5 h-5" />
             </Button>
             <Button variant="outline" className="btn-secondary text-lg px-8 py-6">
               <Play className="mr-2 w-5 h-5" />
-              Nasıl Çalışır?
+              Demo İzle
             </Button>
           </div>
         </motion.div>
 
-        {/* Hero Visual */}
+        {/* Hero Visual with AR Activities */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.3, duration: 0.6 }}
           className="mt-16 relative"
         >
-          <div className="relative w-64 h-64 mx-auto animate-float">
+          <div className="relative w-48 h-48 mx-auto animate-float">
             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] opacity-20 blur-3xl" />
             <div className="relative w-full h-full rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] p-1 animate-pulse-glow">
               <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
-                <Brain className="w-24 h-24 text-[#00A3FF]" />
+                <Brain className="w-20 h-20 text-[#00A3FF]" />
               </div>
             </div>
           </div>
           
-          {/* Floating Elements */}
-          <div className="absolute top-10 left-1/4 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "1s" }}>
-            <Baby className="w-6 h-6 text-purple-500" />
+          {/* Floating Activity Icons */}
+          <div className="absolute top-0 left-1/4 neo-card p-3 hidden md:flex items-center gap-2 animate-float" style={{ animationDelay: "1s" }}>
+            <Dumbbell className="w-5 h-5 text-orange-500" />
+            <span className="text-sm font-medium">Basketbol</span>
           </div>
-          <div className="absolute top-20 right-1/4 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "2s" }}>
-            <GraduationCap className="w-6 h-6 text-green-500" />
+          <div className="absolute top-10 right-1/4 neo-card p-3 hidden md:flex items-center gap-2 animate-float" style={{ animationDelay: "2s" }}>
+            <Swords className="w-5 h-5 text-purple-500" />
+            <span className="text-sm font-medium">Satranç</span>
           </div>
-          <div className="absolute bottom-10 left-1/3 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "1.5s" }}>
-            <Shield className="w-6 h-6 text-blue-500" />
+          <div className="absolute bottom-10 left-1/3 neo-card p-3 hidden md:flex items-center gap-2 animate-float" style={{ animationDelay: "1.5s" }}>
+            <Music className="w-5 h-5 text-pink-500" />
+            <span className="text-sm font-medium">Bale</span>
           </div>
-          <div className="absolute bottom-20 right-1/3 neo-card p-3 hidden md:block animate-float" style={{ animationDelay: "0.5s" }}>
-            <Heart className="w-6 h-6 text-red-500" />
+          <div className="absolute bottom-0 right-1/3 neo-card p-3 hidden md:flex items-center gap-2 animate-float" style={{ animationDelay: "0.5s" }}>
+            <Shield className="w-5 h-5 text-green-500" />
+            <span className="text-sm font-medium">Güvenlik</span>
           </div>
         </motion.div>
+      </div>
+    </section>
+  );
+};
+
+// AR Activities Section
+const ActivitiesSection = () => {
+  const activities = [
+    { category: "Sporlar", icon: Dumbbell, color: "bg-orange-100 text-orange-600", items: ["Basketbol", "Futbol", "Tenis", "Voleybol", "Yüzme"] },
+    { category: "Zeka Oyunları", icon: Swords, color: "bg-purple-100 text-purple-600", items: ["Satranç", "Bulmaca", "Hafıza", "Sudoku"] },
+    { category: "Sanat", icon: Palette, color: "bg-pink-100 text-pink-600", items: ["Bale", "Dans", "Çizim", "Müzik"] },
+    { category: "Eğitim", icon: GraduationCap, color: "bg-blue-100 text-blue-600", items: ["Matematik", "Fen Bilgisi", "Dil Öğren", "Kodlama"] },
+  ];
+
+  return (
+    <section id="activities" className="py-24 px-4 bg-gradient-to-b from-white to-[#FFFDF5]">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-16">
+          <Badge className="mb-4 bg-[#F4F1FA] text-purple-600 border-0">
+            <Gamepad2 className="w-4 h-4 mr-2" />
+            AR Aktiviteler
+          </Badge>
+          <h2 className="font-heading text-4xl sm:text-5xl mb-4">
+            Birlikte Oyna, Öğren, Büyü
+          </h2>
+          <p className="text-gray-600 max-w-xl mx-auto">
+            Artırılmış gerçeklikle basketbol, satranç, bale ve daha fazlası
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {activities.map((cat, i) => (
+            <motion.div
+              key={cat.category}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="neo-card p-6"
+              data-testid={`activity-card-${i}`}
+            >
+              <div className={`feature-icon ${cat.color} mb-4`}>
+                <cat.icon className="w-6 h-6" />
+              </div>
+              <h3 className="font-heading text-xl mb-3">{cat.category}</h3>
+              <div className="flex flex-wrap gap-2">
+                {cat.items.map((item, j) => (
+                  <Badge key={j} variant="outline" className="text-xs">
+                    {item}
+                  </Badge>
+                ))}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Safety Section
+const SafetySection = () => {
+  const features = [
+    { icon: Shield, title: "İçerik Filtresi", desc: "Zararlı içerikler otomatik engellenir" },
+    { icon: Eye, title: "Ebeveyn Modu", desc: "Aktiviteleri ve sohbetleri takip edin" },
+    { icon: AlertTriangle, title: "Tehdit Algılama", desc: "Siber zorbalık ve tehlikeler tespit edilir" },
+    { icon: Lock, title: "Güvenli Arama", desc: "İnternet aramaları filtrelenir" },
+  ];
+
+  return (
+    <section className="py-16 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="neo-card p-8 bg-gradient-to-r from-green-50 to-blue-50">
+          <div className="text-center mb-8">
+            <Badge className="mb-4 bg-green-100 text-green-600 border-0">
+              <Shield className="w-4 h-4 mr-2" />
+              Aile Güvenliği
+            </Badge>
+            <h2 className="font-heading text-3xl">Çocuğunuz Her Zaman Güvende</h2>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {features.map((f, i) => (
+              <div key={i} className="text-center p-4">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-white shadow flex items-center justify-center">
+                  <f.icon className="w-6 h-6 text-green-600" />
+                </div>
+                <h4 className="font-medium text-sm mb-1">{f.title}</h4>
+                <p className="text-xs text-gray-500">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -359,38 +481,10 @@ const HeroSection = ({ onGetStarted }) => {
 // Features Section
 const FeaturesSection = () => {
   const ageModes = [
-    {
-      id: "baby",
-      name: "Bebek",
-      age: "0-2 yaş",
-      icon: Baby,
-      color: "bg-purple-100 text-purple-600",
-      features: ["Uyku takibi", "Beslenme programı", "Doktor randevuları", "Gelişim rehberi"]
-    },
-    {
-      id: "child",
-      name: "Çocuk",
-      age: "3-12 yaş",
-      icon: Gamepad2,
-      color: "bg-green-100 text-green-600",
-      features: ["Ödev yardımı", "AR oyunlar", "Güvenli internet", "Hayal arkadaşı"]
-    },
-    {
-      id: "teen",
-      name: "Genç",
-      age: "13-18 yaş",
-      icon: GraduationCap,
-      color: "bg-yellow-100 text-yellow-600",
-      features: ["Eğitim desteği", "Kariyer rehberliği", "Sosyal beceriler", "Siber güvenlik"]
-    },
-    {
-      id: "adult",
-      name: "Yetişkin",
-      age: "18+ yaş",
-      icon: Briefcase,
-      color: "bg-blue-100 text-blue-600",
-      features: ["İş yönetimi", "Sunum hazırlama", "Alışveriş asistanı", "Yaşam koçluğu"]
-    }
+    { id: "baby", name: "Bebek", age: "0-2 yaş", icon: Baby, color: "bg-purple-100 text-purple-600", features: ["Uyku takibi", "Beslenme", "Ninni", "Gelişim"] },
+    { id: "child", name: "Çocuk", age: "3-12 yaş", icon: Gamepad2, color: "bg-green-100 text-green-600", features: ["AR Oyunlar", "Ödev yardımı", "Güvenli internet", "Arkadaş eşleştirme"] },
+    { id: "teen", name: "Genç", age: "13-18 yaş", icon: GraduationCap, color: "bg-yellow-100 text-yellow-600", features: ["Sınav hazırlık", "Proje yardımı", "Kariyer rehberliği", "Sosyal koruma"] },
+    { id: "adult", name: "Yetişkin", age: "18+ yaş", icon: Briefcase, color: "bg-blue-100 text-blue-600", features: ["Üniversite asistanı", "İş sunumları", "Alışveriş", "Yaşam koçu"] },
   ];
 
   return (
@@ -402,11 +496,8 @@ const FeaturesSection = () => {
             Her Yaşa Uygun
           </Badge>
           <h2 className="font-heading text-4xl sm:text-5xl mb-4">
-            Seninle Birlikte Büyüyor
+            Bebeklikten Yetişkinliğe
           </h2>
-          <p className="text-gray-600 max-w-xl mx-auto">
-            MEAI, bebeklikten yetişkinliğe her aşamada yanınızda
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -436,28 +527,6 @@ const FeaturesSection = () => {
             </motion.div>
           ))}
         </div>
-
-        {/* Safety Features */}
-        <div className="mt-16 neo-card p-8 bg-gradient-to-r from-blue-50 to-purple-50">
-          <div className="flex flex-col md:flex-row items-center gap-8">
-            <div className="flex-shrink-0">
-              <div className="w-20 h-20 rounded-full bg-white shadow-lg flex items-center justify-center">
-                <Shield className="w-10 h-10 text-[#00A3FF]" />
-              </div>
-            </div>
-            <div className="flex-1 text-center md:text-left">
-              <h3 className="font-heading text-2xl mb-2">Aile Güvenlik Merkezi</h3>
-              <p className="text-gray-600 mb-4">
-                Siber zorbalık koruması, zararlı içerik filtreleme, ekran süresi takibi ve ebeveyn kontrolleri ile çocuklarınız güvende.
-              </p>
-              <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-                <Badge variant="outline"><Lock className="w-3 h-3 mr-1" /> İçerik Filtresi</Badge>
-                <Badge variant="outline"><Eye className="w-3 h-3 mr-1" /> Ebeveyn Modu</Badge>
-                <Badge variant="outline"><AlertTriangle className="w-3 h-3 mr-1" /> Tehdit Algılama</Badge>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -466,42 +535,10 @@ const FeaturesSection = () => {
 // Pricing Section
 const PricingSection = ({ onSelectPlan }) => {
   const plans = [
-    {
-      id: "starter",
-      name: "Başlangıç",
-      price: "0",
-      period: "Ücretsiz",
-      features: ["1 AI Arkadaş", "Günlük 10 mesaj", "Temel sohbet", "Web erişimi"],
-      cta: "Ücretsiz Başla",
-      popular: false
-    },
-    {
-      id: "premium",
-      name: "Premium",
-      price: "99",
-      period: "/ ay",
-      features: ["3 AI Arkadaş", "Sınırsız mesaj", "Sesli komut", "AR oyunlar", "Alışveriş asistanı", "Öncelikli destek"],
-      cta: "Premium'a Geç",
-      popular: true
-    },
-    {
-      id: "family",
-      name: "Aile",
-      price: "199",
-      period: "/ ay",
-      features: ["10 AI Arkadaş", "Tüm Premium özellikler", "Ebeveyn kontrolleri", "Güvenlik filtreleri", "Aile panosu", "Çoklu profil"],
-      cta: "Aile Planı",
-      popular: false
-    },
-    {
-      id: "lifetime",
-      name: "Ömür Boyu",
-      price: "999",
-      period: "Tek seferlik",
-      features: ["Sınırsız AI Arkadaş", "Tüm özellikler", "Gelecek güncellemeler", "VIP destek", "Erken erişim", "Özel avatar"],
-      cta: "Ömür Boyu Al",
-      popular: false
-    }
+    { id: "starter", name: "Başlangıç", price: "0", period: "Ücretsiz", features: ["1 AI Arkadaş", "Günlük 10 mesaj", "3 AR Oyun", "Temel güvenlik"], cta: "Ücretsiz Başla", popular: false },
+    { id: "premium", name: "Premium", price: "99", period: "/ ay", features: ["3 AI Arkadaş", "Sınırsız mesaj", "Tüm AR Oyunlar", "İçerik küratörü", "Eğitim asistanı", "Öncelikli destek"], cta: "Premium'a Geç", popular: true },
+    { id: "family", name: "Aile", price: "199", period: "/ ay", features: ["10 AI Arkadaş", "Tüm Premium", "Ebeveyn kontrolleri", "Arkadaş uyumluluk", "Aile panosu"], cta: "Aile Planı", popular: false },
+    { id: "lifetime", name: "Ömür Boyu", price: "999", period: "Tek seferlik", features: ["Sınırsız AI Arkadaş", "Tüm özellikler", "VIP destek", "Üniversite asistanı", "Gelecek güncellemeler"], cta: "Ömür Boyu Al", popular: false },
   ];
 
   return (
@@ -510,14 +547,11 @@ const PricingSection = ({ onSelectPlan }) => {
         <div className="text-center mb-16">
           <Badge className="mb-4 bg-[#FFF5D1] text-yellow-600 border-0">
             <Star className="w-4 h-4 mr-2" />
-            Basit Fiyatlandırma
+            Fiyatlandırma
           </Badge>
           <h2 className="font-heading text-4xl sm:text-5xl mb-4">
-            Hayalini Seç
+            Planını Seç
           </h2>
-          <p className="text-gray-600 max-w-xl mx-auto">
-            Her bütçeye uygun planlarla AI arkadaşını oluştur
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -547,7 +581,6 @@ const PricingSection = ({ onSelectPlan }) => {
               <Button
                 className={plan.popular ? "w-full btn-primary" : "w-full btn-secondary"}
                 onClick={() => onSelectPlan(plan.id)}
-                data-testid={`select-plan-${plan.id}`}
               >
                 {plan.cta}
               </Button>
@@ -560,30 +593,28 @@ const PricingSection = ({ onSelectPlan }) => {
 };
 
 // Footer
-const Footer = () => {
-  return (
-    <footer className="bg-[#1C1C1C] text-white py-16 px-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-heading text-xl">MEAI</span>
+const Footer = () => (
+  <footer className="bg-[#1C1C1C] text-white py-16 px-4">
+    <div className="max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-white" />
           </div>
-          <p className="text-gray-400 text-sm">
-            © 2026 MEAI - Hayat Hayal Zeka Arkadaşı. Tüm hakları saklıdır.
-          </p>
-          <div className="flex gap-4">
-            <a href="#" className="text-gray-400 hover:text-white transition-colors">Gizlilik</a>
-            <a href="#" className="text-gray-400 hover:text-white transition-colors">Şartlar</a>
-            <a href="#" className="text-gray-400 hover:text-white transition-colors">İletişim</a>
-          </div>
+          <span className="font-heading text-xl">MEAI</span>
+        </div>
+        <p className="text-gray-400 text-sm">
+          © 2026 MEAI - Hayat Hayal Zeka Arkadaşı
+        </p>
+        <div className="flex gap-4">
+          <a href="#" className="text-gray-400 hover:text-white transition-colors">Gizlilik</a>
+          <a href="#" className="text-gray-400 hover:text-white transition-colors">Şartlar</a>
+          <a href="#" className="text-gray-400 hover:text-white transition-colors">İletişim</a>
         </div>
       </div>
-    </footer>
-  );
-};
+    </div>
+  </footer>
+);
 
 // Landing Page
 const LandingPage = () => {
@@ -601,11 +632,7 @@ const LandingPage = () => {
 
   const handleSelectPlan = (planId) => {
     if (user) {
-      if (planId === "starter") {
-        navigate("/dashboard");
-      } else {
-        navigate(`/dashboard?upgrade=${planId}`);
-      }
+      navigate(planId === "starter" ? "/dashboard" : `/dashboard?upgrade=${planId}`);
     } else {
       setAuthModal({ open: true, mode: "register" });
     }
@@ -615,6 +642,8 @@ const LandingPage = () => {
     <div className="min-h-screen">
       <Navigation onAuthClick={(mode) => setAuthModal({ open: true, mode })} />
       <HeroSection onGetStarted={handleGetStarted} />
+      <ActivitiesSection />
+      <SafetySection />
       <FeaturesSection />
       <PricingSection onSelectPlan={handleSelectPlan} />
       <Footer />
@@ -629,8 +658,7 @@ const LandingPage = () => {
   );
 };
 
-// Dashboard Components (Part 2 will continue in App.css imports)
-// Export default App with routes
+// Protected Route
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   
@@ -649,9 +677,9 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Dashboard Page (Simplified for initial load)
+// Dashboard Page
 const DashboardPage = () => {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [companions, setCompanions] = useState([]);
   const [selectedCompanion, setSelectedCompanion] = useState(null);
@@ -659,13 +687,17 @@ const DashboardPage = () => {
   const [inputMessage, setInputMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [ageMode, setAgeMode] = useState("child");
+  const [showActivitiesModal, setShowActivitiesModal] = useState(false);
+  const [showFriendModal, setShowFriendModal] = useState(false);
+  const [activities, setActivities] = useState({});
+  const [activeTab, setActiveTab] = useState("chat");
   const chatEndRef = useRef(null);
 
   const headers = { Authorization: `Bearer ${token}` };
 
   useEffect(() => {
     fetchCompanions();
+    fetchActivities();
   }, []);
 
   useEffect(() => {
@@ -687,6 +719,15 @@ const DashboardPage = () => {
       }
     } catch (error) {
       console.error("Error fetching companions:", error);
+    }
+  };
+
+  const fetchActivities = async () => {
+    try {
+      const response = await axios.get(`${API}/ar/activities?age_mode=child`, { headers });
+      setActivities(response.data.activities);
+    } catch (error) {
+      console.error("Error fetching activities:", error);
     }
   };
 
@@ -714,29 +755,19 @@ const DashboardPage = () => {
   const sendMessage = async () => {
     if (!inputMessage.trim() || !selectedCompanion || loading) return;
 
-    const userMessage = {
-      id: Date.now().toString(),
-      role: "user",
-      content: inputMessage,
-      timestamp: new Date().toISOString()
-    };
+    const userMessage = { id: Date.now().toString(), role: "user", content: inputMessage, timestamp: new Date().toISOString() };
     setMessages(prev => [...prev, userMessage]);
     setInputMessage("");
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API}/chat`, {
-        companion_id: selectedCompanion.id,
-        message: inputMessage
-      }, { headers });
-
-      const assistantMessage = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: response.data.response,
-        timestamp: new Date().toISOString()
-      };
+      const response = await axios.post(`${API}/chat`, { companion_id: selectedCompanion.id, message: inputMessage }, { headers });
+      const assistantMessage = { id: (Date.now() + 1).toString(), role: "assistant", content: response.data.response, timestamp: new Date().toISOString(), blocked: response.data.blocked };
       setMessages(prev => [...prev, assistantMessage]);
+      
+      if (response.data.blocked) {
+        toast.warning("İçerik güvenlik filtresine takıldı");
+      }
     } catch (error) {
       toast.error("Mesaj gönderilemedi");
     } finally {
@@ -744,9 +775,20 @@ const DashboardPage = () => {
     }
   };
 
+  const startActivity = async (activityId) => {
+    if (!selectedCompanion) return;
+    try {
+      const response = await axios.post(`${API}/ar/start-session?activity_id=${activityId}&companion_id=${selectedCompanion.id}`, {}, { headers });
+      toast.success(response.data.message);
+      setShowActivitiesModal(false);
+    } catch (error) {
+      toast.error("Aktivite başlatılamadı");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FFFDF5]">
-      {/* Dashboard Header */}
+      {/* Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
@@ -768,9 +810,7 @@ const DashboardPage = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled>
-                  <span className="font-medium">{user?.name}</span>
-                </DropdownMenuItem>
+                <DropdownMenuItem disabled><span className="font-medium">{user?.name}</span></DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/")}>
                   <Home className="w-4 h-4 mr-2" /> Ana Sayfa
                 </DropdownMenuItem>
@@ -822,7 +862,10 @@ const DashboardPage = () => {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate">{companion.name}</p>
-                          <p className="text-xs text-gray-500">Seviye {companion.level || 1}</p>
+                          <div className="flex items-center gap-2">
+                            <Progress value={(companion.xp || 0) % 100} className="h-1 w-12" />
+                            <span className="text-xs text-gray-500">Lv {companion.level || 1}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -833,14 +876,17 @@ const DashboardPage = () => {
 
             {/* AI Passport */}
             {selectedCompanion && (
-              <div className="glass-card p-4 bg-gradient-to-br from-blue-50 to-purple-50" data-testid="ai-passport">
+              <div className="glass-card p-4 bg-gradient-to-br from-blue-50 to-purple-50 passport-holographic" data-testid="ai-passport">
                 <p className="font-mono text-xs text-gray-500 mb-2">AI PASAPORT</p>
                 <h4 className="font-heading text-lg">{selectedCompanion.name}</h4>
                 <p className="font-mono text-xs text-[#00A3FF] mb-3">{selectedCompanion.passport_id}</p>
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex gap-2 flex-wrap mb-3">
                   <Badge variant="outline" className="text-xs">{selectedCompanion.personality}</Badge>
                   <Badge variant="outline" className="text-xs">{selectedCompanion.age_mode}</Badge>
                 </div>
+                <Button size="sm" variant="outline" className="w-full" onClick={() => setShowFriendModal(true)}>
+                  <UserPlus className="w-3 h-3 mr-2" /> Arkadaş Ekle
+                </Button>
               </div>
             )}
           </div>
@@ -850,64 +896,134 @@ const DashboardPage = () => {
             <div className="neo-card h-[calc(100vh-180px)] flex flex-col">
               {selectedCompanion ? (
                 <>
-                  {/* Chat Header */}
-                  <div className="p-4 border-b flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center text-white font-bold">
-                      {selectedCompanion.name[0]}
+                  {/* Chat Header with Tabs */}
+                  <div className="p-4 border-b">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00A3FF] to-[#FF8577] flex items-center justify-center text-white font-bold">
+                        {selectedCompanion.name[0]}
+                      </div>
+                      <div>
+                        <p className="font-medium">{selectedCompanion.name}</p>
+                        <p className="text-xs text-green-500">Çevrimiçi</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium">{selectedCompanion.name}</p>
-                      <p className="text-xs text-green-500">Çevrimiçi</p>
-                    </div>
+                    <Tabs value={activeTab} onValueChange={setActiveTab}>
+                      <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="chat"><MessageCircle className="w-4 h-4 mr-1" /> Sohbet</TabsTrigger>
+                        <TabsTrigger value="activities"><Gamepad2 className="w-4 h-4 mr-1" /> Aktivite</TabsTrigger>
+                        <TabsTrigger value="education"><BookOpen className="w-4 h-4 mr-1" /> Eğitim</TabsTrigger>
+                      </TabsList>
+                    </Tabs>
                   </div>
 
-                  {/* Messages */}
-                  <ScrollArea className="flex-1 p-4">
-                    {messages.length === 0 ? (
-                      <div className="text-center py-12">
-                        <MessageCircle className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                        <p className="text-gray-500">Sohbete başla!</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {messages.map(msg => (
-                          <div
-                            key={msg.id}
-                            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                          >
-                            <div className={`max-w-[80%] p-4 ${msg.role === "user" ? "chat-user" : "chat-ai"}`}>
-                              <p className="text-sm">{msg.content}</p>
-                            </div>
+                  {/* Tab Content */}
+                  <div className="flex-1 overflow-hidden">
+                    {activeTab === "chat" && (
+                      <ScrollArea className="h-full p-4">
+                        {messages.length === 0 ? (
+                          <div className="text-center py-12">
+                            <MessageCircle className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                            <p className="text-gray-500">Sohbete başla!</p>
                           </div>
-                        ))}
-                        {loading && (
-                          <div className="flex justify-start">
-                            <div className="chat-ai p-4">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            </div>
+                        ) : (
+                          <div className="space-y-4">
+                            {messages.map(msg => (
+                              <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                                <div className={`max-w-[80%] p-4 ${msg.role === "user" ? "chat-user" : "chat-ai"} ${msg.blocked ? "border-orange-300" : ""}`}>
+                                  <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                                  {msg.blocked && <Badge variant="outline" className="mt-2 text-xs text-orange-500">Güvenlik Filtresi</Badge>}
+                                </div>
+                              </div>
+                            ))}
+                            {loading && (
+                              <div className="flex justify-start">
+                                <div className="chat-ai p-4"><Loader2 className="w-4 h-4 animate-spin" /></div>
+                              </div>
+                            )}
+                            <div ref={chatEndRef} />
                           </div>
                         )}
-                        <div ref={chatEndRef} />
-                      </div>
+                      </ScrollArea>
                     )}
-                  </ScrollArea>
+
+                    {activeTab === "activities" && (
+                      <ScrollArea className="h-full p-4">
+                        <div className="grid grid-cols-2 gap-3">
+                          {Object.entries(activities).map(([category, items]) => (
+                            <div key={category} className="col-span-2">
+                              <h4 className="font-medium text-sm text-gray-500 mb-2 capitalize">{category.replace("_", " ")}</h4>
+                              <div className="grid grid-cols-2 gap-2">
+                                {items.slice(0, 4).map((activity) => {
+                                  const Icon = activityIcons[activity.id] || Gamepad2;
+                                  return (
+                                    <button
+                                      key={activity.id}
+                                      className="p-3 rounded-xl border hover:border-[#00A3FF] hover:bg-blue-50 transition-all text-left"
+                                      onClick={() => startActivity(activity.id)}
+                                    >
+                                      <Icon className="w-5 h-5 text-[#00A3FF] mb-2" />
+                                      <p className="font-medium text-sm">{activity.name}</p>
+                                      <p className="text-xs text-gray-500 line-clamp-1">{activity.description}</p>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    )}
+
+                    {activeTab === "education" && (
+                      <ScrollArea className="h-full p-4">
+                        <div className="space-y-4">
+                          <div className="neo-card p-4 bg-green-50">
+                            <h4 className="font-medium mb-2 flex items-center gap-2">
+                              <BookOpen className="w-4 h-4 text-green-600" />
+                              Ödev Yardımı
+                            </h4>
+                            <p className="text-sm text-gray-600 mb-3">Matematik, Fen, Türkçe ve daha fazlası</p>
+                            <Button size="sm" className="btn-primary">Ödev Sor</Button>
+                          </div>
+                          <div className="neo-card p-4 bg-blue-50">
+                            <h4 className="font-medium mb-2 flex items-center gap-2">
+                              <GraduationCap className="w-4 h-4 text-blue-600" />
+                              Proje Yardımı
+                            </h4>
+                            <p className="text-sm text-gray-600 mb-3">Okul projeleri için rehberlik</p>
+                            <Button size="sm" variant="outline">Proje Başlat</Button>
+                          </div>
+                          <div className="neo-card p-4 bg-purple-50">
+                            <h4 className="font-medium mb-2 flex items-center gap-2">
+                              <Youtube className="w-4 h-4 text-purple-600" />
+                              Güvenli İçerik
+                            </h4>
+                            <p className="text-sm text-gray-600 mb-3">Eğitici YouTube ve TikTok önerileri</p>
+                            <Button size="sm" variant="outline">İçerik Öner</Button>
+                          </div>
+                        </div>
+                      </ScrollArea>
+                    )}
+                  </div>
 
                   {/* Input */}
-                  <div className="p-4 border-t">
-                    <div className="flex gap-2">
-                      <Input
-                        value={inputMessage}
-                        onChange={(e) => setInputMessage(e.target.value)}
-                        onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                        placeholder="Mesajını yaz..."
-                        className="flex-1"
-                        data-testid="chat-input"
-                      />
-                      <Button onClick={sendMessage} disabled={loading} data-testid="send-message-btn">
-                        <Send className="w-4 h-4" />
-                      </Button>
+                  {activeTab === "chat" && (
+                    <div className="p-4 border-t">
+                      <div className="flex gap-2">
+                        <Input
+                          value={inputMessage}
+                          onChange={(e) => setInputMessage(e.target.value)}
+                          onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+                          placeholder="Mesajını yaz..."
+                          className="flex-1"
+                          data-testid="chat-input"
+                        />
+                        <Button onClick={sendMessage} disabled={loading} data-testid="send-message-btn">
+                          <Send className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               ) : (
                 <div className="flex-1 flex items-center justify-center">
@@ -920,49 +1036,63 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          {/* Right Sidebar - Features */}
+          {/* Right Sidebar */}
           <div className="lg:col-span-3 space-y-4">
-            {/* Age Mode Selector */}
-            <div className="neo-card p-4">
-              <h3 className="font-heading text-sm mb-3">Yaş Modu</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {["baby", "child", "teen", "adult"].map(mode => (
-                  <button
-                    key={mode}
-                    className={`p-2 rounded-lg text-xs font-medium transition-all ${
-                      ageMode === mode ? "bg-[#1C1C1C] text-white" : "bg-gray-100 hover:bg-gray-200"
-                    }`}
-                    onClick={() => setAgeMode(mode)}
-                  >
-                    {mode === "baby" && "Bebek"}
-                    {mode === "child" && "Çocuk"}
-                    {mode === "teen" && "Genç"}
-                    {mode === "adult" && "Yetişkin"}
-                  </button>
-                ))}
+            {/* Safety Status */}
+            <div className="neo-card p-4 bg-gradient-to-br from-green-50 to-emerald-50">
+              <div className="flex items-center gap-2 mb-3">
+                <Shield className="w-5 h-5 text-green-600" />
+                <h3 className="font-medium">Güvenlik Durumu</h3>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">İçerik Filtresi</span>
+                  <Badge className="bg-green-100 text-green-700">Aktif</Badge>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Tehdit Koruması</span>
+                  <Badge className="bg-green-100 text-green-700">Aktif</Badge>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Engellenen</span>
+                  <span className="font-mono text-xs">47 içerik</span>
+                </div>
               </div>
             </div>
 
-            {/* Quick Features */}
+            {/* Quick Actions */}
             <div className="neo-card p-4">
               <h3 className="font-heading text-sm mb-3">Hızlı Erişim</h3>
               <div className="space-y-2">
-                <button className="w-full p-3 rounded-lg bg-purple-50 flex items-center gap-3 hover:bg-purple-100 transition-colors">
-                  <Gamepad2 className="w-5 h-5 text-purple-500" />
-                  <span className="text-sm font-medium">AR Oyunlar</span>
+                <button className="w-full p-3 rounded-lg bg-orange-50 flex items-center gap-3 hover:bg-orange-100 transition-colors" onClick={() => setActiveTab("activities")}>
+                  <Dumbbell className="w-5 h-5 text-orange-500" />
+                  <span className="text-sm font-medium">Sporlar</span>
                 </button>
-                <button className="w-full p-3 rounded-lg bg-green-50 flex items-center gap-3 hover:bg-green-100 transition-colors">
+                <button className="w-full p-3 rounded-lg bg-purple-50 flex items-center gap-3 hover:bg-purple-100 transition-colors" onClick={() => setActiveTab("activities")}>
+                  <Swords className="w-5 h-5 text-purple-500" />
+                  <span className="text-sm font-medium">Zeka Oyunları</span>
+                </button>
+                <button className="w-full p-3 rounded-lg bg-pink-50 flex items-center gap-3 hover:bg-pink-100 transition-colors" onClick={() => setActiveTab("activities")}>
+                  <Music className="w-5 h-5 text-pink-500" />
+                  <span className="text-sm font-medium">Sanat</span>
+                </button>
+                <button className="w-full p-3 rounded-lg bg-green-50 flex items-center gap-3 hover:bg-green-100 transition-colors" onClick={() => setActiveTab("education")}>
                   <BookOpen className="w-5 h-5 text-green-500" />
                   <span className="text-sm font-medium">Ödev Yardımı</span>
                 </button>
-                <button className="w-full p-3 rounded-lg bg-blue-50 flex items-center gap-3 hover:bg-blue-100 transition-colors">
-                  <ShoppingBag className="w-5 h-5 text-blue-500" />
-                  <span className="text-sm font-medium">Alışveriş</span>
-                </button>
-                <button className="w-full p-3 rounded-lg bg-red-50 flex items-center gap-3 hover:bg-red-100 transition-colors">
-                  <Shield className="w-5 h-5 text-red-500" />
-                  <span className="text-sm font-medium">Güvenlik</span>
-                </button>
+              </div>
+            </div>
+
+            {/* Daily Tip */}
+            <div className="neo-card p-4 bg-yellow-50 border-yellow-200">
+              <div className="flex items-start gap-2">
+                <Sparkles className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm text-yellow-800">Günün İpucu</p>
+                  <p className="text-xs text-yellow-700 mt-1">
+                    AI arkadaşınla her gün 15 dakika satranç oynamak problem çözme becerisini %30 artırır!
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -979,6 +1109,16 @@ const DashboardPage = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Friend Compatibility Modal */}
+      <Dialog open={showFriendModal} onOpenChange={setShowFriendModal}>
+        <DialogContent className="neo-card max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-xl">Arkadaş Ekle</DialogTitle>
+          </DialogHeader>
+          <FriendFinder companionId={selectedCompanion?.id} token={token} onClose={() => setShowFriendModal(false)} />
+        </DialogContent>
+      </Dialog>
+
       <Toaster position="top-center" />
     </div>
   );
@@ -990,7 +1130,8 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
     name: "",
     personality: "friendly",
     age_mode: "child",
-    traits: []
+    traits: [],
+    interests: []
   });
 
   const personalities = [
@@ -1006,6 +1147,17 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
     { id: "teen", name: "Genç" },
     { id: "adult", name: "Yetişkin" }
   ];
+
+  const interestOptions = ["Spor", "Müzik", "Bilim", "Sanat", "Kodlama", "Oyun", "Okuma", "Dans"];
+
+  const toggleInterest = (interest) => {
+    setFormData(prev => ({
+      ...prev,
+      interests: prev.interests.includes(interest)
+        ? prev.interests.filter(i => i !== interest)
+        : [...prev.interests, interest]
+    }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -1036,9 +1188,7 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
               key={p.id}
               type="button"
               className={`p-3 rounded-xl border flex items-center gap-2 transition-all ${
-                formData.personality === p.id
-                  ? "border-[#00A3FF] bg-[#E6F3FF]"
-                  : "border-gray-200 hover:border-gray-300"
+                formData.personality === p.id ? "border-[#00A3FF] bg-[#E6F3FF]" : "border-gray-200 hover:border-gray-300"
               }`}
               onClick={() => setFormData({ ...formData, personality: p.id })}
             >
@@ -1057,9 +1207,7 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
               key={mode.id}
               type="button"
               className={`p-2 rounded-lg text-xs font-medium transition-all ${
-                formData.age_mode === mode.id
-                  ? "bg-[#1C1C1C] text-white"
-                  : "bg-gray-100 hover:bg-gray-200"
+                formData.age_mode === mode.id ? "bg-[#1C1C1C] text-white" : "bg-gray-100 hover:bg-gray-200"
               }`}
               onClick={() => setFormData({ ...formData, age_mode: mode.id })}
             >
@@ -1069,15 +1217,119 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
         </div>
       </div>
 
+      <div>
+        <label className="text-sm font-medium mb-2 block">İlgi Alanları</label>
+        <div className="flex flex-wrap gap-2">
+          {interestOptions.map(interest => (
+            <button
+              key={interest}
+              type="button"
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                formData.interests.includes(interest) ? "bg-[#00A3FF] text-white" : "bg-gray-100 hover:bg-gray-200"
+              }`}
+              onClick={() => toggleInterest(interest)}
+            >
+              {interest}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex gap-3 pt-4">
-        <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
-          İptal
-        </Button>
-        <Button type="submit" className="flex-1 btn-primary" data-testid="create-companion-submit">
-          Oluştur
-        </Button>
+        <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>İptal</Button>
+        <Button type="submit" className="flex-1 btn-primary" data-testid="create-companion-submit">Oluştur</Button>
       </div>
     </form>
+  );
+};
+
+// Friend Finder Component
+const FriendFinder = ({ companionId, token, onClose }) => {
+  const [passportId, setPassportId] = useState("");
+  const [compatibility, setCompatibility] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const headers = { Authorization: `Bearer ${token}` };
+
+  const checkCompatibility = async () => {
+    if (!passportId.trim() || !companionId) return;
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/social/compatibility`, {
+        companion_id: companionId,
+        target_companion_id: passportId
+      }, { headers });
+      setCompatibility(response.data);
+    } catch (error) {
+      toast.error("Arkadaş bulunamadı");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addFriend = async () => {
+    if (!passportId.trim() || !companionId) return;
+    try {
+      const response = await axios.post(`${API}/social/add-friend?companion_id=${companionId}&friend_passport_id=${passportId}`, {}, { headers });
+      toast.success(response.data.message);
+      onClose();
+    } catch (error) {
+      toast.error("Arkadaş eklenemedi");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="text-sm font-medium mb-1 block">Arkadaş Pasaport ID</label>
+        <div className="flex gap-2">
+          <Input
+            placeholder="MEAI-XXXXXXXX"
+            value={passportId}
+            onChange={(e) => setPassportId(e.target.value.toUpperCase())}
+          />
+          <Button onClick={checkCompatibility} disabled={loading}>
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+          </Button>
+        </div>
+      </div>
+
+      {compatibility && (
+        <div className="neo-card p-4 bg-gradient-to-br from-blue-50 to-purple-50">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="font-medium">Uyumluluk Skoru</h4>
+            <span className={`text-2xl font-bold ${
+              compatibility.compatibility_score >= 70 ? "text-green-600" : 
+              compatibility.compatibility_score >= 50 ? "text-yellow-600" : "text-red-500"
+            }`}>
+              {compatibility.compatibility_score}%
+            </span>
+          </div>
+          <Progress value={compatibility.compatibility_score} className="h-2 mb-3" />
+          <p className="text-sm text-gray-600 mb-3">{compatibility.recommendation}</p>
+          
+          {compatibility.common_interests.length > 0 && (
+            <div className="mb-3">
+              <p className="text-xs text-gray-500 mb-1">Ortak İlgi Alanları:</p>
+              <div className="flex flex-wrap gap-1">
+                {compatibility.common_interests.map((interest, i) => (
+                  <Badge key={i} variant="outline" className="text-xs">{interest}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          <div className="flex items-center justify-between text-sm">
+            <span>{compatibility.target_companion.name}</span>
+            <Badge variant="outline">{compatibility.target_companion.personality}</Badge>
+          </div>
+          
+          <Button className="w-full mt-3 btn-primary" onClick={addFriend}>
+            <UserPlus className="w-4 h-4 mr-2" /> Arkadaş Ekle
+          </Button>
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -1087,14 +1339,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
