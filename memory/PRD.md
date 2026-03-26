@@ -95,6 +95,7 @@ Kullanıcı, "JARVIS"-tarzı bir AI asistanı istedi. Bu daha sonra **meai.com**
 | **Premium Apple/Sony redesign** | Done | Dec 26 |
 | **Starfield background & glassmorphism** | Done | Dec 26 |
 | **Mobile responsive design** | Done | Dec 26 |
+| **User Onboarding Tour** | Done | Dec 26 |
 
 ### 🔄 Mocked Features
 - AR game sessions (endpoint returns data, no actual AR)

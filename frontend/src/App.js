@@ -9,7 +9,7 @@ import {
   MessageCircle, Mic, MicOff, Send, Settings, LogOut, Plus,
   ChevronRight, Star, Menu, X, Home, Moon, Volume2, Loader2, User,
   Zap, Globe, Play, Square, Activity, Gamepad2, BookOpen, Palette,
-  ArrowRight, Check
+  ArrowRight, Check, Rocket, PartyPopper, Languages, ShieldCheck
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -155,6 +155,239 @@ const StarfieldBackground = () => (
     }} />
   </div>
 );
+
+// Onboarding Tour Component
+const ONBOARDING_STEPS = [
+  {
+    id: 'welcome',
+    title: "MEAI'ye Hoş Geldin!",
+    description: "Seninle birlikte büyüyecek yapay zeka arkadaşınla tanış. Hayallerini gerçeğe dönüştürmeye hazır mısın?",
+    icon: PartyPopper,
+    color: "#FFD18A"
+  },
+  {
+    id: 'companion',
+    title: "AI Arkadaşını Oluştur",
+    description: "Kendi kişiliğine sahip bir AI arkadaş yarat. Bilge, eğlenceli, koruyucu veya arkadaş canlısı - seçim senin!",
+    icon: Sparkles,
+    color: "#8A9CFF"
+  },
+  {
+    id: 'voice',
+    title: "Sesli Sohbet Et",
+    description: "Mikrofon butonuna bas ve konuş! 12 farklı dilde sesli sohbet edebilir, AI arkadaşının sesini duyabilirsin.",
+    icon: Mic,
+    color: "#A8E6CF"
+  },
+  {
+    id: 'features',
+    title: "Özellikleri Keşfet",
+    description: "AR oyunlar, güvenli internet, eğitim asistanı ve daha fazlası. MEAI seninle her adımda!",
+    icon: Rocket,
+    color: "#FF9AA2"
+  },
+  {
+    id: 'start',
+    title: "Haydi Başlayalım!",
+    description: "Artık hazırsın! İlk AI arkadaşını oluştur ve hayallerine başla.",
+    icon: Star,
+    color: "#FFD18A"
+  }
+];
+
+const OnboardingTour = ({ isOpen, onClose, onComplete }) => {
+  const [currentStep, setCurrentStep] = useState(0);
+  const step = ONBOARDING_STEPS[currentStep];
+  const isLastStep = currentStep === ONBOARDING_STEPS.length - 1;
+
+  const handleNext = () => {
+    if (isLastStep) {
+      localStorage.setItem('meai_onboarding_completed', 'true');
+      onComplete();
+    } else {
+      setCurrentStep(prev => prev + 1);
+    }
+  };
+
+  const handleSkip = () => {
+    localStorage.setItem('meai_onboarding_completed', 'true');
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      >
+        {/* Backdrop */}
+        <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+        
+        {/* Floating particles */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          {[...Array(20)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-1 h-1 rounded-full bg-white/30"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+              }}
+              animate={{
+                y: [0, -30, 0],
+                opacity: [0.2, 0.6, 0.2],
+              }}
+              transition={{
+                duration: 3 + Math.random() * 2,
+                repeat: Infinity,
+                delay: Math.random() * 2,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Modal */}
+        <motion.div
+          key={currentStep}
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.9, y: -20 }}
+          transition={{ type: "spring", duration: 0.5 }}
+          className="relative w-full max-w-lg"
+        >
+          <div className="card-glass p-8 md:p-10 text-center">
+            {/* Progress dots */}
+            <div className="flex justify-center gap-2 mb-8">
+              {ONBOARDING_STEPS.map((_, i) => (
+                <motion.div
+                  key={i}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === currentStep ? 'w-8 bg-white' : i < currentStep ? 'w-4 bg-white/50' : 'w-4 bg-white/20'
+                  }`}
+                />
+              ))}
+            </div>
+
+            {/* Icon */}
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", delay: 0.2 }}
+              className="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center"
+              style={{ 
+                background: `${step.color}15`,
+                border: `1px solid ${step.color}30`
+              }}
+            >
+              <step.icon 
+                className="w-10 h-10" 
+                style={{ color: step.color }}
+                strokeWidth={1.5}
+              />
+            </motion.div>
+
+            {/* Content */}
+            <motion.h2
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="font-heading text-2xl md:text-3xl font-light tracking-tight mb-4"
+            >
+              {step.title}
+            </motion.h2>
+            
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="text-white/50 leading-relaxed mb-8 max-w-sm mx-auto"
+            >
+              {step.description}
+            </motion.p>
+
+            {/* Feature highlights for specific steps */}
+            {step.id === 'voice' && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex flex-wrap justify-center gap-2 mb-8"
+              >
+                {['🇹🇷 Türkçe', '🇬🇧 English', '🇩🇪 Deutsch', '+9'].map((lang, i) => (
+                  <span 
+                    key={i}
+                    className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-white/60"
+                  >
+                    {lang}
+                  </span>
+                ))}
+              </motion.div>
+            )}
+
+            {step.id === 'features' && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="grid grid-cols-2 gap-3 mb-8 max-w-xs mx-auto"
+              >
+                {[
+                  { icon: Gamepad2, label: 'AR Oyunlar' },
+                  { icon: ShieldCheck, label: 'Güvenli İnternet' },
+                  { icon: BookOpen, label: 'Eğitim' },
+                  { icon: Globe, label: '12 Dil' },
+                ].map((item, i) => (
+                  <div 
+                    key={i}
+                    className="flex items-center gap-2 p-2 rounded-lg bg-white/5 border border-white/5"
+                  >
+                    <item.icon className="w-4 h-4 text-white/40" strokeWidth={1.5} />
+                    <span className="text-xs text-white/60">{item.label}</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+
+            {/* Buttons */}
+            <div className="flex gap-3">
+              {!isLastStep && (
+                <Button
+                  variant="ghost"
+                  onClick={handleSkip}
+                  className="flex-1 h-12 text-white/40 hover:text-white/70 hover:bg-white/5"
+                  data-testid="onboarding-skip-btn"
+                >
+                  Atla
+                </Button>
+              )}
+              <Button
+                onClick={handleNext}
+                className={`${isLastStep ? 'w-full' : 'flex-1'} h-12 btn-primary`}
+                data-testid="onboarding-next-btn"
+              >
+                {isLastStep ? (
+                  <>
+                    <Rocket className="w-4 h-4 mr-2" />
+                    Başlayalım!
+                  </>
+                ) : (
+                  <>
+                    İleri
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
 
 // Voice Visualizer Component
 const VoiceVisualizer = ({ isActive }) => {
@@ -689,6 +922,11 @@ const DashboardPage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   
+  // Onboarding state
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    return !localStorage.getItem('meai_onboarding_completed');
+  });
+  
   // Voice states
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -1214,6 +1452,19 @@ const DashboardPage = () => {
           <CompanionCreator onCreate={createCompanion} onCancel={() => setShowCreateModal(false)} />
         </DialogContent>
       </Dialog>
+
+      {/* Onboarding Tour */}
+      <OnboardingTour 
+        isOpen={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+        onComplete={() => {
+          setShowOnboarding(false);
+          // Auto-open create modal after onboarding
+          if (companions.length === 0) {
+            setTimeout(() => setShowCreateModal(true), 500);
+          }
+        }}
+      />
 
       <Toaster position="top-center" theme="dark" />
     </div>
