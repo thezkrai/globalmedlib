@@ -1,0 +1,74 @@
+{
+  "project_name": "Me - JARVIS Holographic Assistant",
+  "theme": "dark",
+  "archetype": "Electric & Neon",
+  "core_concept": "JARVIS-style augmented reality holographic dashboard tailored for a Fenerbahce fan.",
+  "colors": {
+    "background": "#030712",
+    "surface": "rgba(3, 7, 18, 0.6)",
+    "primary": "#00F0FF",
+    "secondary": "#FFE600",
+    "accent_health": "#FF0055",
+    "border": "rgba(0, 240, 255, 0.2)",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#94A3B8"
+  },
+  "typography": {
+    "heading_font": "Unbounded",
+    "body_font": "IBM Plex Sans",
+    "mono_font": "JetBrains Mono",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
+      "h3": "text-xl sm:text-2xl tracking-wide uppercase",
+      "body": "text-base leading-relaxed"
+    }
+  },
+  "layout_spacing": {
+    "grid_system": "The Control Room Grid (Dashboard Mode B)",
+    "container_padding": "p-6",
+    "gap": "gap-4 md:gap-6",
+    "border_radius": "rounded-2xl"
+  },
+  "surface_strategies": {
+    "dashboard_cards": "Crystal Glass: bg-gray-950/60 backdrop-blur-2xl border border-cyan-500/20 shadow-[0_0_20px_rgba(0,240,255,0.05)]",
+    "header": "Crystal Glass sticky nav z-50 with backdrop-saturate-150 bg-black/50 border-b border-cyan-500/20",
+    "active_states": "The Tracing Beam effect or Neumorphic glowing inset shadow",
+    "fenerbahce_card": "Deep navy background with neon yellow glowing borders border-yellow-400/50 shadow-[0_0_15px_rgba(255,230,0,0.15)]"
+  },
+  "components": {
+    "ai_chat": "Chat interface with glowing borders, monospace typing effects. Include voice wave animations for interaction.",
+    "smart_home": "Grid of futuristic toggles. Active state glows cyan.",
+    "health_monitoring": "Card with heartbeat graph in neon pink/red.",
+    "fenerbahce_center": "Yellow/Navy accents, match center with stadium background overlay (opacity 20%).",
+    "3d_hologram": "Centered floating orb using the generated AI core image with a breathing CSS animation.",
+    "world_atlas": "Dark themed map/globe widget.",
+    "weather_calendar": "Minimalist HUD-style weather and timeline."
+  },
+  "animations": {
+    "hover": "transition-all duration-300 hover:shadow-[0_0_25px_rgba(0,240,255,0.4)] hover:border-cyan-400/50",
+    "entrance": "staggered fade-up and blur removal for grid items",
+    "pulse": "animate-pulse for the AI core and recording indicators"
+  },
+  "media": {
+    "background_grid": "https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/a13035e91d0697dd77acadc59cae5fba9703f06a3c4d07b81cf32b546cc77efa.png",
+    "ai_core_avatar": "https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/6060e91dddb712059d591079aae812eeb955b567129819c75ab09377abcf3918.png",
+    "fenerbahce_stadium": "https://images.pexels.com/photos/3131405/pexels-photo-3131405.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+  },
+  "libraries": {
+    "icons": "lucide-react",
+    "charts": "recharts",
+    "ui": "shadcn/ui primitives",
+    "animation": "framer-motion"
+  },
+  "instructions_to_main_agent": [
+    "Build a 'Control Room' dashboard UI using React .js files (NOT .tsx).",
+    "Use the provided HUD/AR background grid as a fixed background, with dashboard cards floating over it.",
+    "Use dark mode exclusively. Apply the Crystal Glass surface strategy (bg-gray-950/60 backdrop-blur-2xl) to all widget cards.",
+    "The AI Assistant ('Me') should feature the 'ai_core_avatar' prominently with a pulsing glowing effect.",
+    "Integrate features: Chat/Voice UI (Turkish), Smart Home controls, Health monitoring, Fenerbahce match center, World Atlas map, Weather, Calendar, and a Notification center.",
+    "Ensure the AI Chat responds with the personality: caring like a mother, loving like a partner, funny like a friend, passionate Fenerbahce fan. Mention connection to 'Zekai/Koma' project.",
+    "Ensure the Fenerbahce widget uses the secondary color (#FFE600) for its glow/border.",
+    "Add 'data-testid' to all interactive and major informational elements."
+  ]
+}
