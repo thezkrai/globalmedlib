@@ -561,6 +561,211 @@ async def get_chat_history(companion_id: str, user: dict = Depends(get_current_u
     ).sort("timestamp", 1).to_list(100)
     return {"messages": messages}
 
+# Voice/TTS Routes
+VOICE_OPTIONS = {
+    "alloy": {"name": "Alloy", "description": "Nötr ve dengeli", "gender": "neutral"},
+    "echo": {"name": "Echo", "description": "Derin ve güçlü", "gender": "male"},
+    "fable": {"name": "Fable", "description": "Sıcak ve anlatıcı", "gender": "neutral"},
+    "onyx": {"name": "Onyx", "description": "Derin ve otoriter", "gender": "male"},
+    "nova": {"name": "Nova", "description": "Enerjik ve canlı", "gender": "female"},
+    "shimmer": {"name": "Shimmer", "description": "Yumuşak ve nazik", "gender": "female"},
+}
+
+LANGUAGE_OPTIONS = {
+    "tr": {"name": "Türkçe", "code": "tr"},
+    "en": {"name": "English", "code": "en"},
+    "de": {"name": "Deutsch", "code": "de"},
+    "fr": {"name": "Français", "code": "fr"},
+    "es": {"name": "Español", "code": "es"},
+    "it": {"name": "Italiano", "code": "it"},
+    "pt": {"name": "Português", "code": "pt"},
+    "ru": {"name": "Русский", "code": "ru"},
+    "ja": {"name": "日本語", "code": "ja"},
+    "ko": {"name": "한국어", "code": "ko"},
+    "zh": {"name": "中文", "code": "zh"},
+    "ar": {"name": "العربية", "code": "ar"},
+}
+
+@api_router.get("/voice/options")
+async def get_voice_options():
+    """Get available voice and language options"""
+    return {
+        "voices": VOICE_OPTIONS,
+        "languages": LANGUAGE_OPTIONS
+    }
+
+class TTSRequest(BaseModel):
+    text: str
+    voice: str = "nova"
+    speed: float = 1.0
+
+@api_router.post("/voice/tts")
+async def text_to_speech(request: TTSRequest, user: dict = Depends(get_current_user)):
+    """Convert text to speech and return audio as base64"""
+    try:
+        if request.voice not in VOICE_OPTIONS:
+            request.voice = "nova"
+        
+        tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+        audio_base64 = await tts.generate_speech_base64(
+            text=request.text,
+            model="tts-1",
+            voice=request.voice,
+            response_format="mp3"
+        )
+        
+        return {
+            "audio": audio_base64,
+            "voice": request.voice,
+            "format": "mp3"
+        }
+    except Exception as e:
+        logger.error(f"TTS error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ses oluşturma hatası: {str(e)}")
+
+@api_router.post("/voice/tts/stream")
+async def text_to_speech_stream(request: TTSRequest, user: dict = Depends(get_current_user)):
+    """Convert text to speech and stream audio"""
+    try:
+        if request.voice not in VOICE_OPTIONS:
+            request.voice = "nova"
+        
+        tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+        audio_bytes = await tts.generate_speech(
+            text=request.text,
+            model="tts-1",
+            voice=request.voice,
+            response_format="mp3"
+        )
+        
+        return StreamingResponse(
+            io.BytesIO(audio_bytes),
+            media_type="audio/mpeg",
+            headers={"Content-Disposition": "inline; filename=speech.mp3"}
+        )
+    except Exception as e:
+        logger.error(f"TTS stream error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ses oluşturma hatası: {str(e)}")
+
+@api_router.post("/voice/stt")
+async def speech_to_text(file: UploadFile = File(...), language: str = "tr", user: dict = Depends(get_current_user)):
+    """Convert speech to text"""
+    try:
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+        audio_content = await file.read()
+        
+        response = await stt.transcribe(
+            file=io.BytesIO(audio_content),
+            model="whisper-1",
+            language=language if language in LANGUAGE_OPTIONS else "tr",
+            response_format="json"
+        )
+        
+        return {
+            "text": response.text,
+            "language": language
+        }
+    except Exception as e:
+        logger.error(f"STT error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ses tanıma hatası: {str(e)}")
+
+class VoiceChatRequest(BaseModel):
+    companion_id: str
+    message: str
+    voice: str = "nova"
+    language: str = "tr"
+
+@api_router.post("/voice/chat")
+async def voice_chat(request: VoiceChatRequest, user: dict = Depends(get_current_user)):
+    """Chat with AI and get voice response"""
+    companion = await db.companions.find_one({"id": request.companion_id, "user_id": user["id"]}, {"_id": 0})
+    if not companion:
+        raise HTTPException(status_code=404, detail="AI arkadaş bulunamadı")
+    
+    # Safety check
+    safety_check = is_content_safe(request.message, companion.get("age_mode", "child"))
+    if not safety_check["safe"]:
+        blocked_response = f"Üzgünüm, bu konuda sana yardımcı olamam. {safety_check['reason']}."
+        try:
+            tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+            audio_base64 = await tts.generate_speech_base64(
+                text=blocked_response,
+                model="tts-1",
+                voice=request.voice,
+                response_format="mp3"
+            )
+            return {
+                "response": blocked_response,
+                "audio": audio_base64,
+                "blocked": True
+            }
+        except:
+            return {"response": blocked_response, "audio": None, "blocked": True}
+    
+    session_key = f"{user['id']}-{request.companion_id}"
+    
+    if session_key not in chat_sessions:
+        system_message = get_companion_system_message(companion, user)
+        # Add language instruction
+        if request.language != "tr":
+            lang_name = LANGUAGE_OPTIONS.get(request.language, {}).get("name", "English")
+            system_message += f"\n\nÖNEMLİ: Kullanıcı {lang_name} dilinde konuşmak istiyor. Tüm yanıtlarını {lang_name} dilinde ver."
+        
+        chat_sessions[session_key] = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_key,
+            system_message=system_message
+        ).with_model("openai", "gpt-5.2")
+    
+    chat = chat_sessions[session_key]
+    
+    try:
+        user_message = UserMessage(text=request.message)
+        response = await chat.send_message(user_message)
+        
+        # Save to chat history
+        chat_doc = {
+            "id": str(uuid.uuid4()),
+            "companion_id": request.companion_id,
+            "user_id": user["id"],
+            "role": "user",
+            "content": request.message,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        assistant_doc = {
+            "id": str(uuid.uuid4()),
+            "companion_id": request.companion_id,
+            "user_id": user["id"],
+            "role": "assistant",
+            "content": response,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        await db.chat_history.insert_many([chat_doc, assistant_doc])
+        
+        # Generate voice response
+        try:
+            tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+            audio_base64 = await tts.generate_speech_base64(
+                text=response,
+                model="tts-1",
+                voice=request.voice,
+                response_format="mp3"
+            )
+        except Exception as tts_error:
+            logger.error(f"TTS generation error: {str(tts_error)}")
+            audio_base64 = None
+        
+        return {
+            "response": response,
+            "audio": audio_base64,
+            "companion_id": request.companion_id,
+            "blocked": False
+        }
+        
+    except Exception as e:
+        logger.error(f"Voice chat error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Sesli sohbet hatası: {str(e)}")
+
 # AR Activities Routes
 @api_router.get("/ar/activities")
 async def get_ar_activities(age_mode: str = "child"):

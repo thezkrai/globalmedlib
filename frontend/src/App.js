@@ -15,16 +15,16 @@ import {
   Calculator, History, MapPin, Video, Filter, RefreshCw, Upload, Camera,
   Cpu, Wifi, Thermometer, Battery, Activity, Radio, Scan, Database,
   Monitor, Power, Lightbulb, Wind, Droplets, Navigation, Compass,
-  FileText, BarChart3, PieChart, LineChart, Layers, Box, Maximize2
+  FileText, BarChart3, PieChart, LineChart, Layers, Box, Maximize2,
+  Phone, PhoneOff, VolumeIcon, AudioLines, Pause, Square
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Badge } from "./components/ui/badge";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { Progress } from "./components/ui/progress";
-import { Slider } from "./components/ui/slider";
 import { Switch } from "./components/ui/switch";
+import { Slider } from "./components/ui/slider";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./components/ui/select";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -100,8 +107,57 @@ const AuthProvider = ({ children }) => {
   );
 };
 
-// 3D Floating Mascot Component
-const FloatingMascot = ({ imageUrl, name, isActive, isSpeaking }) => {
+// Voice Options
+const VOICE_OPTIONS = {
+  alloy: { name: "Alloy", description: "Nötr ve dengeli", icon: "🎭" },
+  echo: { name: "Echo", description: "Derin ve güçlü", icon: "🎤" },
+  fable: { name: "Fable", description: "Sıcak ve anlatıcı", icon: "📖" },
+  onyx: { name: "Onyx", description: "Derin ve otoriter", icon: "🪨" },
+  nova: { name: "Nova", description: "Enerjik ve canlı", icon: "⭐" },
+  shimmer: { name: "Shimmer", description: "Yumuşak ve nazik", icon: "✨" },
+};
+
+const LANGUAGE_OPTIONS = {
+  tr: { name: "Türkçe", flag: "🇹🇷" },
+  en: { name: "English", flag: "🇬🇧" },
+  de: { name: "Deutsch", flag: "🇩🇪" },
+  fr: { name: "Français", flag: "🇫🇷" },
+  es: { name: "Español", flag: "🇪🇸" },
+  it: { name: "Italiano", flag: "🇮🇹" },
+  pt: { name: "Português", flag: "🇵🇹" },
+  ru: { name: "Русский", flag: "🇷🇺" },
+  ja: { name: "日本語", flag: "🇯🇵" },
+  ko: { name: "한국어", flag: "🇰🇷" },
+  zh: { name: "中文", flag: "🇨🇳" },
+  ar: { name: "العربية", flag: "🇸🇦" },
+};
+
+// Voice Visualizer Component
+const VoiceVisualizer = ({ isActive, intensity = 1 }) => {
+  const bars = 7;
+  return (
+    <div className="flex items-center justify-center gap-1 h-10">
+      {[...Array(bars)].map((_, i) => (
+        <motion.div
+          key={i}
+          className="w-1 bg-gradient-to-t from-cyan-500 to-cyan-300 rounded-full"
+          animate={{
+            height: isActive ? [8, 24 + Math.random() * 16, 8] : 4,
+            opacity: isActive ? 1 : 0.3,
+          }}
+          transition={{
+            duration: 0.3 + Math.random() * 0.2,
+            repeat: isActive ? Infinity : 0,
+            delay: i * 0.05,
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+// Floating Mascot with Voice Indicator
+const FloatingMascot = ({ imageUrl, name, isActive, isSpeaking, isListening }) => {
   return (
     <motion.div
       className="fixed bottom-24 right-8 z-50"
@@ -113,32 +169,33 @@ const FloatingMascot = ({ imageUrl, name, isActive, isSpeaking }) => {
         className="relative"
         animate={{
           y: [0, -10, 0],
-          rotateY: isSpeaking ? [0, 5, -5, 0] : 0,
+          scale: isSpeaking ? [1, 1.05, 1] : 1,
         }}
         transition={{
           y: { duration: 3, repeat: Infinity, ease: "easeInOut" },
-          rotateY: { duration: 0.5, repeat: isSpeaking ? Infinity : 0 }
+          scale: { duration: 0.3, repeat: isSpeaking ? Infinity : 0 }
         }}
       >
         {/* Glow effect */}
-        <div className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 blur-xl opacity-50 animate-pulse" />
+        <div className={`absolute inset-0 rounded-full blur-xl ${
+          isSpeaking ? 'bg-cyan-400/50 animate-pulse' : 
+          isListening ? 'bg-red-400/50 animate-pulse' : 
+          'bg-cyan-500/30'
+        }`} />
         
         {/* Holographic rings */}
         <div className="absolute -inset-4">
           <motion.div
-            className="absolute inset-0 rounded-full border-2 border-cyan-400/30"
-            animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-            transition={{ rotate: { duration: 10, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
-          />
-          <motion.div
-            className="absolute inset-2 rounded-full border border-cyan-300/20"
-            animate={{ rotate: -360 }}
-            transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+            className={`absolute inset-0 rounded-full border-2 ${isSpeaking ? 'border-cyan-400/60' : 'border-cyan-400/30'}`}
+            animate={{ rotate: 360, scale: isSpeaking ? [1, 1.2, 1] : 1 }}
+            transition={{ rotate: { duration: 10, repeat: Infinity, ease: "linear" }, scale: { duration: 0.5, repeat: isSpeaking ? Infinity : 0 } }}
           />
         </div>
         
         {/* Avatar */}
-        <div className={`relative w-24 h-24 rounded-full overflow-hidden border-2 ${isActive ? 'border-cyan-400' : 'border-gray-400'} shadow-2xl`}>
+        <div className={`relative w-24 h-24 rounded-full overflow-hidden border-2 ${
+          isSpeaking ? 'border-cyan-400' : isListening ? 'border-red-400' : 'border-gray-400'
+        } shadow-2xl`}>
           {imageUrl ? (
             <img src={imageUrl} alt={name} className="w-full h-full object-cover" />
           ) : (
@@ -147,211 +204,81 @@ const FloatingMascot = ({ imageUrl, name, isActive, isSpeaking }) => {
             </div>
           )}
           
-          {/* Scan line effect */}
-          {isActive && (
+          {/* Scan line when speaking */}
+          {(isSpeaking || isListening) && (
             <motion.div
-              className="absolute inset-0 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent"
+              className={`absolute inset-0 ${isSpeaking ? 'bg-gradient-to-b from-transparent via-cyan-400/30 to-transparent' : 'bg-gradient-to-b from-transparent via-red-400/30 to-transparent'}`}
               animate={{ y: [-100, 100] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
             />
           )}
         </div>
         
         {/* Status indicator */}
-        <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-medium ${
-          isActive ? 'bg-cyan-500 text-white' : 'bg-gray-500 text-white'
+        <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-bold ${
+          isSpeaking ? 'bg-cyan-500 text-white animate-pulse' : 
+          isListening ? 'bg-red-500 text-white animate-pulse' : 
+          isActive ? 'bg-green-500 text-white' : 'bg-gray-500 text-white'
         }`}>
-          {isSpeaking ? 'Konuşuyor...' : isActive ? 'Aktif' : 'Beklemede'}
+          {isSpeaking ? '🔊 Konuşuyor' : isListening ? '🎤 Dinliyor' : isActive ? '● Aktif' : 'Beklemede'}
         </div>
       </motion.div>
     </motion.div>
   );
 };
 
-// JARVIS-style HUD Display
-const JarvisHUD = ({ data }) => {
+// Voice Settings Panel
+const VoiceSettingsPanel = ({ voice, setVoice, language, setLanguage, voiceEnabled, setVoiceEnabled, autoSpeak, setAutoSpeak }) => {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {/* Corner decorations */}
-      <svg className="absolute top-0 left-0 w-32 h-32 text-cyan-500/20">
-        <path d="M0 30 L0 0 L30 0" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M10 30 L10 10 L30 10" fill="none" stroke="currentColor" strokeWidth="1" />
-      </svg>
-      <svg className="absolute top-0 right-0 w-32 h-32 text-cyan-500/20 rotate-90">
-        <path d="M0 30 L0 0 L30 0" fill="none" stroke="currentColor" strokeWidth="2" />
-      </svg>
-      <svg className="absolute bottom-0 left-0 w-32 h-32 text-cyan-500/20 -rotate-90">
-        <path d="M0 30 L0 0 L30 0" fill="none" stroke="currentColor" strokeWidth="2" />
-      </svg>
-      <svg className="absolute bottom-0 right-0 w-32 h-32 text-cyan-500/20 rotate-180">
-        <path d="M0 30 L0 0 L30 0" fill="none" stroke="currentColor" strokeWidth="2" />
-      </svg>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Volume2 className="w-4 h-4 text-cyan-400" />
+          <span className="text-sm">Sesli Yanıt</span>
+        </div>
+        <Switch checked={voiceEnabled} onCheckedChange={setVoiceEnabled} />
+      </div>
       
-      {/* Data streams */}
-      <div className="absolute top-4 right-4 font-mono text-xs text-cyan-500/50 text-right">
-        <div>SYS: ONLINE</div>
-        <div>CPU: {data?.cpu || '23'}%</div>
-        <div>MEM: {data?.mem || '45'}%</div>
-      </div>
-    </div>
-  );
-};
-
-// Voice Visualizer Component
-const VoiceVisualizer = ({ isActive }) => {
-  return (
-    <div className="flex items-center justify-center gap-1 h-8">
-      {[...Array(5)].map((_, i) => (
-        <motion.div
-          key={i}
-          className="w-1 bg-cyan-400 rounded-full"
-          animate={{
-            height: isActive ? [8, 24, 8] : 8,
-          }}
-          transition={{
-            duration: 0.5,
-            repeat: isActive ? Infinity : 0,
-            delay: i * 0.1,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
-
-// Smart Home Panel (JARVIS style)
-const SmartHomePanel = ({ devices, onToggle }) => {
-  const defaultDevices = [
-    { id: 'light1', name: 'Ana Işıklar', type: 'light', status: true, value: 80 },
-    { id: 'ac1', name: 'Klima', type: 'thermostat', status: true, value: 22 },
-    { id: 'security', name: 'Güvenlik', type: 'security', status: true },
-    { id: 'music', name: 'Müzik Sistemi', type: 'speaker', status: false },
-  ];
-  
-  const displayDevices = devices?.length > 0 ? devices : defaultDevices;
-  
-  const icons = {
-    light: Lightbulb,
-    thermostat: Thermometer,
-    security: Shield,
-    speaker: Volume2,
-    lock: Lock,
-    camera: Camera,
-  };
-
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {displayDevices.slice(0, 4).map((device) => {
-        const Icon = icons[device.type] || Power;
-        return (
-          <motion.button
-            key={device.id}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => onToggle?.(device.id)}
-            className={`p-4 rounded-xl border transition-all ${
-              device.status 
-                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400' 
-                : 'bg-gray-900/50 border-gray-700 text-gray-500'
-            }`}
-          >
-            <Icon className="w-6 h-6 mx-auto mb-2" />
-            <p className="text-xs font-medium truncate">{device.name}</p>
-            {device.value && (
-              <p className="text-lg font-bold mt-1">
-                {device.type === 'thermostat' ? `${device.value}°` : `${device.value}%`}
-              </p>
-            )}
-          </motion.button>
-        );
-      })}
-    </div>
-  );
-};
-
-// System Status Panel (JARVIS style)
-const SystemStatusPanel = () => {
-  const [stats, setStats] = useState({
-    cpu: 23,
-    memory: 45,
-    network: 98,
-    security: 100,
-  });
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setStats({
-        cpu: Math.floor(Math.random() * 30) + 15,
-        memory: Math.floor(Math.random() * 20) + 40,
-        network: Math.floor(Math.random() * 10) + 90,
-        security: 100,
-      });
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs">İşlemci</span>
+          <AudioLines className="w-4 h-4 text-cyan-400" />
+          <span className="text-sm">Otomatik Konuş</span>
         </div>
-        <div className="flex items-center gap-2">
-          <Progress value={stats.cpu} className="w-20 h-1.5" />
-          <span className="text-xs font-mono w-8">{stats.cpu}%</span>
-        </div>
+        <Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} />
       </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Database className="w-4 h-4 text-green-400" />
-          <span className="text-xs">Bellek</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Progress value={stats.memory} className="w-20 h-1.5" />
-          <span className="text-xs font-mono w-8">{stats.memory}%</span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Wifi className="w-4 h-4 text-blue-400" />
-          <span className="text-xs">Ağ</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Progress value={stats.network} className="w-20 h-1.5" />
-          <span className="text-xs font-mono w-8">{stats.network}%</span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Shield className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs">Güvenlik</span>
-        </div>
-        <Badge className="bg-emerald-500/20 text-emerald-400 text-xs">AKTİF</Badge>
-      </div>
-    </div>
-  );
-};
-
-// Weather Widget (JARVIS style)
-const WeatherWidget = ({ weather }) => {
-  const data = weather || { temp: 18, condition: 'Parçalı Bulutlu', humidity: 65, wind: 12 };
-  
-  return (
-    <div className="flex items-center justify-between">
+      
       <div>
-        <p className="text-3xl font-bold text-cyan-400">{data.temp}°</p>
-        <p className="text-xs text-gray-400">{data.condition}</p>
+        <label className="text-xs text-gray-400 mb-2 block">Ses Seçimi</label>
+        <Select value={voice} onValueChange={setVoice}>
+          <SelectTrigger className="bg-gray-800/50 border-cyan-500/30">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-gray-900 border-cyan-500/30">
+            {Object.entries(VOICE_OPTIONS).map(([id, opt]) => (
+              <SelectItem key={id} value={id}>
+                <span className="mr-2">{opt.icon}</span>
+                {opt.name} - {opt.description}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
-      <div className="text-right text-xs space-y-1">
-        <div className="flex items-center gap-1 justify-end">
-          <Droplets className="w-3 h-3 text-blue-400" />
-          <span>{data.humidity}%</span>
-        </div>
-        <div className="flex items-center gap-1 justify-end">
-          <Wind className="w-3 h-3 text-gray-400" />
-          <span>{data.wind} km/h</span>
-        </div>
+      
+      <div>
+        <label className="text-xs text-gray-400 mb-2 block">Dil</label>
+        <Select value={language} onValueChange={setLanguage}>
+          <SelectTrigger className="bg-gray-800/50 border-cyan-500/30">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-gray-900 border-cyan-500/30">
+            {Object.entries(LANGUAGE_OPTIONS).map(([id, opt]) => (
+              <SelectItem key={id} value={id}>
+                <span className="mr-2">{opt.flag}</span>
+                {opt.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
@@ -388,7 +315,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="bg-gray-950/95 border-cyan-500/30 backdrop-blur-xl max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-heading text-2xl text-center text-cyan-400">
+          <DialogTitle className="text-2xl text-center text-cyan-400">
             {mode === "login" ? "Sisteme Giriş" : "Kayıt Ol"}
           </DialogTitle>
         </DialogHeader>
@@ -399,7 +326,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               required
-              className="bg-gray-900/50 border-cyan-500/30"
+              className="bg-gray-800/50 border-cyan-500/30"
               data-testid="register-name-input"
             />
           )}
@@ -409,7 +336,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             required
-            className="bg-gray-900/50 border-cyan-500/30"
+            className="bg-gray-800/50 border-cyan-500/30"
             data-testid="auth-email-input"
           />
           <Input
@@ -418,7 +345,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
             value={formData.password}
             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
             required
-            className="bg-gray-900/50 border-cyan-500/30"
+            className="bg-gray-800/50 border-cyan-500/30"
             data-testid="auth-password-input"
           />
           <Button type="submit" className="w-full bg-cyan-500 hover:bg-cyan-600" disabled={loading} data-testid="auth-submit-btn">
@@ -436,7 +363,7 @@ const AuthModal = ({ isOpen, onClose, mode, setMode }) => {
   );
 };
 
-// Landing Page - JARVIS Style
+// Landing Page
 const LandingPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -444,13 +371,9 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-[#030712] text-white overflow-hidden">
-      {/* Animated background */}
+      {/* Background */}
       <div className="fixed inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-900/10 via-transparent to-blue-900/10" />
-        <div className="absolute inset-0" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(0,200,255,0.03) 0%, transparent 50%)`,
-        }} />
-        {/* Grid lines */}
         <div className="absolute inset-0 opacity-10" style={{
           backgroundImage: `linear-gradient(rgba(0,200,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,200,255,0.1) 1px, transparent 1px)`,
           backgroundSize: '50px 50px'
@@ -465,10 +388,8 @@ const LandingPage = () => {
               <Brain className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                <span className="text-cyan-400">ME</span>AI
-              </h1>
-              <p className="text-xs text-cyan-400/60 font-mono">JARVIS SYSTEM v2.0</p>
+              <h1 className="text-2xl font-bold"><span className="text-cyan-400">ME</span>AI</h1>
+              <p className="text-xs text-cyan-400/60 font-mono">VOICE AI SYSTEM</p>
             </div>
           </div>
           
@@ -501,21 +422,20 @@ const LandingPage = () => {
               transition={{ duration: 0.8 }}
             >
               <Badge className="mb-6 bg-cyan-500/10 text-cyan-400 border-cyan-500/30">
-                <Sparkles className="w-3 h-3 mr-2" />
-                Yapay Zeka Asistanı
+                <Mic className="w-3 h-3 mr-2" />
+                Sesli AI Asistan
               </Badge>
               
               <h2 className="text-5xl lg:text-7xl font-bold leading-tight mb-6">
-                Hayatını
+                Seninle
                 <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
-                  Kontrol Et
+                  Konuşan AI
                 </span>
               </h2>
               
               <p className="text-xl text-gray-400 mb-8 max-w-lg">
-                Iron Man'in JARVIS'i gibi. Evinizi kontrol edin, güvenliğinizi sağlayın, 
-                çocuklarınızı koruyun ve hayatınızı yönetin.
+                Türkçe ve 12 farklı dilde konuşabilen, seni dinleyen ve sesli yanıt veren gerçek bir AI arkadaş.
               </p>
 
               <div className="flex flex-wrap gap-4">
@@ -525,26 +445,26 @@ const LandingPage = () => {
                   className="bg-cyan-500 hover:bg-cyan-600 text-lg px-8"
                   data-testid="hero-cta-btn"
                 >
-                  <Zap className="w-5 h-5 mr-2" />
-                  Sistemi Aktive Et
-                </Button>
-                <Button size="lg" variant="outline" className="border-cyan-500/50 text-cyan-400 text-lg px-8">
-                  <Play className="w-5 h-5 mr-2" />
-                  Demo
+                  <Mic className="w-5 h-5 mr-2" />
+                  Konuşmaya Başla
                 </Button>
               </div>
 
-              {/* Feature badges */}
+              {/* Language flags */}
               <div className="flex flex-wrap gap-3 mt-10">
-                {['Sesli Komut', 'Ev Kontrolü', 'Güvenlik', 'AR Oyunlar', 'Eğitim'].map((f, i) => (
-                  <Badge key={i} variant="outline" className="border-cyan-500/30 text-cyan-400/80">
-                    <Check className="w-3 h-3 mr-1" /> {f}
-                  </Badge>
+                {Object.entries(LANGUAGE_OPTIONS).slice(0, 6).map(([id, opt]) => (
+                  <div key={id} className="flex items-center gap-1 px-3 py-1 rounded-full bg-gray-800/50 border border-gray-700">
+                    <span>{opt.flag}</span>
+                    <span className="text-xs">{opt.name}</span>
+                  </div>
                 ))}
+                <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-gray-800/50 border border-gray-700">
+                  <span>+6</span>
+                </div>
               </div>
             </motion.div>
 
-            {/* Hero Visual - JARVIS Orb */}
+            {/* Hero Visual */}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -552,120 +472,53 @@ const LandingPage = () => {
               className="relative"
             >
               <div className="relative w-80 h-80 mx-auto">
-                {/* Outer glow */}
                 <div className="absolute inset-0 rounded-full bg-cyan-500/20 blur-3xl animate-pulse" />
                 
-                {/* Rotating rings */}
                 <motion.div
                   className="absolute inset-0 rounded-full border-2 border-cyan-500/30"
                   animate={{ rotate: 360 }}
                   transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
                 />
-                <motion.div
-                  className="absolute inset-4 rounded-full border border-cyan-400/20"
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                />
-                <motion.div
-                  className="absolute inset-8 rounded-full border border-blue-500/20"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                />
                 
-                {/* Core */}
                 <div className="absolute inset-12 rounded-full bg-gradient-to-br from-cyan-400/20 to-blue-600/20 backdrop-blur-xl border border-cyan-400/30 flex items-center justify-center">
-                  <motion.div
-                    animate={{ scale: [1, 1.1, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  >
+                  <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }}>
                     <Brain className="w-20 h-20 text-cyan-400" />
                   </motion.div>
                 </div>
 
-                {/* Floating data points */}
-                {[...Array(6)].map((_, i) => (
-                  <motion.div
-                    key={i}
-                    className="absolute w-2 h-2 rounded-full bg-cyan-400"
-                    style={{
-                      top: `${50 + 45 * Math.sin((i * Math.PI * 2) / 6)}%`,
-                      left: `${50 + 45 * Math.cos((i * Math.PI * 2) / 6)}%`,
-                    }}
-                    animate={{ opacity: [0.3, 1, 0.3], scale: [1, 1.5, 1] }}
-                    transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
-                  />
-                ))}
+                {/* Voice waves */}
+                <div className="absolute -bottom-8 left-1/2 -translate-x-1/2">
+                  <VoiceVisualizer isActive={true} />
+                </div>
               </div>
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Features Grid */}
+      {/* Features */}
       <section className="relative z-10 px-6 py-24 bg-gradient-to-b from-transparent to-gray-950/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h3 className="text-3xl lg:text-4xl font-bold mb-4">
-              <span className="text-cyan-400">JARVIS</span> Özellikleri
-            </h3>
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              Tüm ev otomasyonu, güvenlik ve kişisel asistan özellikleri tek bir sistemde
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6">
             {[
-              { icon: Home, title: 'Ev Kontrolü', desc: 'Işıklar, klima, güvenlik sistemleri', color: 'cyan' },
-              { icon: Shield, title: 'Koruma', desc: 'Zararlı içerik ve siber tehditler', color: 'green' },
-              { icon: Gamepad2, title: 'AR Oyunlar', desc: 'Basketbol, satranç, bale', color: 'purple' },
-              { icon: GraduationCap, title: 'Eğitim', desc: 'Ödev yardımı, proje desteği', color: 'yellow' },
-              { icon: Mic, title: 'Sesli Komut', desc: 'Doğal dil ile kontrol', color: 'blue' },
-              { icon: BarChart3, title: 'Analiz', desc: 'Veri analizi ve raporlar', color: 'pink' },
-              { icon: Users, title: 'Sosyal', desc: 'Arkadaş uyumluluk sistemi', color: 'orange' },
-              { icon: Camera, title: '3D Maskot', desc: 'Kişiselleştirilmiş avatar', color: 'teal' },
-            ].map((feature, i) => (
+              { icon: Mic, title: 'Sesli Komut', desc: 'Mikrofon ile konuş, AI seni dinlesin', color: 'cyan' },
+              { icon: Volume2, title: 'Sesli Yanıt', desc: '6 farklı ses karakteri ile yanıt', color: 'blue' },
+              { icon: Globe, title: '12 Dil Desteği', desc: 'Türkçe, İngilizce, Almanca ve daha fazlası', color: 'purple' },
+            ].map((f, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="p-6 rounded-2xl bg-gray-900/50 border border-gray-800 hover:border-cyan-500/50 transition-all group"
+                className="p-6 rounded-2xl bg-gray-900/50 border border-gray-800 hover:border-cyan-500/50 transition-all"
               >
-                <div className={`w-12 h-12 rounded-xl bg-${feature.color}-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  <feature.icon className={`w-6 h-6 text-${feature.color}-400`} />
-                </div>
-                <h4 className="font-bold text-lg mb-2">{feature.title}</h4>
-                <p className="text-sm text-gray-400">{feature.desc}</p>
+                <f.icon className="w-10 h-10 text-cyan-400 mb-4" />
+                <h4 className="font-bold text-lg mb-2">{f.title}</h4>
+                <p className="text-sm text-gray-400">{f.desc}</p>
               </motion.div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="relative z-10 px-6 py-24">
-        <div className="max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="p-12 rounded-3xl bg-gradient-to-br from-cyan-500/10 to-blue-600/10 border border-cyan-500/30"
-          >
-            <h3 className="text-3xl lg:text-4xl font-bold mb-4">
-              Kendi <span className="text-cyan-400">JARVIS</span>'ini Oluştur
-            </h3>
-            <p className="text-gray-400 mb-8 max-w-lg mx-auto">
-              Resim yükle, kişilik seç, 3D maskotunu oluştur ve hayat boyu arkadaşınla tanış.
-            </p>
-            <Button 
-              size="lg" 
-              onClick={() => user ? navigate("/dashboard") : setAuthModal({ open: true, mode: "register" })}
-              className="bg-cyan-500 hover:bg-cyan-600 text-lg px-12"
-            >
-              Ücretsiz Başla
-            </Button>
-          </motion.div>
         </div>
       </section>
 
@@ -688,7 +541,7 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Dashboard - JARVIS Control Center
+// Dashboard Page with Voice
 const DashboardPage = () => {
   const { user, token, logout } = useAuth();
   const navigate = useNavigate();
@@ -697,13 +550,21 @@ const DashboardPage = () => {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  
+  // Voice states
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [selectedVoice, setSelectedVoice] = useState("nova");
+  const [selectedLanguage, setSelectedLanguage] = useState("tr");
+  
   const chatEndRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const audioRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
 
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -740,33 +601,6 @@ const DashboardPage = () => {
     }
   };
 
-  const handleAvatarUpload = async (e, companionId) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    // Preview
-    const reader = new FileReader();
-    reader.onload = (e) => setAvatarPreview(e.target.result);
-    reader.readAsDataURL(file);
-
-    if (companionId) {
-      setUploadingAvatar(true);
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-        await axios.put(`${API}/companions/${companionId}/avatar`, formData, {
-          headers: { ...headers, 'Content-Type': 'multipart/form-data' }
-        });
-        toast.success("Maskot resmi yüklendi!");
-        fetchCompanions();
-      } catch (error) {
-        toast.error("Yükleme hatası");
-      } finally {
-        setUploadingAvatar(false);
-      }
-    }
-  };
-
   const createCompanion = async (data) => {
     try {
       const response = await axios.post(`${API}/companions`, data, { headers });
@@ -779,47 +613,190 @@ const DashboardPage = () => {
     }
   };
 
-  const sendMessage = async () => {
-    if (!inputMessage.trim() || !selectedCompanion || loading) return;
+  // Play audio from base64
+  const playAudio = useCallback((base64Audio) => {
+    if (!base64Audio) return;
+    
+    try {
+      setIsSpeaking(true);
+      const audio = new Audio(`data:audio/mp3;base64,${base64Audio}`);
+      audioRef.current = audio;
+      
+      audio.onended = () => {
+        setIsSpeaking(false);
+      };
+      
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        console.error("Audio playback error");
+      };
+      
+      audio.play().catch(e => {
+        console.error("Audio play failed:", e);
+        setIsSpeaking(false);
+      });
+    } catch (error) {
+      console.error("Audio error:", error);
+      setIsSpeaking(false);
+    }
+  }, []);
 
-    const userMsg = { id: Date.now().toString(), role: "user", content: inputMessage, timestamp: new Date().toISOString() };
+  // Stop audio
+  const stopAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  // Send message with voice response
+  const sendMessage = async (text = inputMessage) => {
+    if (!text.trim() || !selectedCompanion || loading) return;
+
+    const userMsg = { id: Date.now().toString(), role: "user", content: text, timestamp: new Date().toISOString() };
     setMessages(prev => [...prev, userMsg]);
     setInputMessage("");
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API}/chat`, { companion_id: selectedCompanion.id, message: inputMessage }, { headers });
-      const assistantMsg = { id: (Date.now() + 1).toString(), role: "assistant", content: response.data.response, timestamp: new Date().toISOString() };
-      setMessages(prev => [...prev, assistantMsg]);
-      setIsSpeaking(true);
-      setTimeout(() => setIsSpeaking(false), 3000);
+      // Use voice chat endpoint if voice is enabled
+      if (voiceEnabled && autoSpeak) {
+        const response = await axios.post(`${API}/voice/chat`, {
+          companion_id: selectedCompanion.id,
+          message: text,
+          voice: selectedVoice,
+          language: selectedLanguage
+        }, { headers });
+
+        const assistantMsg = {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: response.data.response,
+          timestamp: new Date().toISOString(),
+          hasAudio: !!response.data.audio
+        };
+        setMessages(prev => [...prev, assistantMsg]);
+
+        // Play audio response
+        if (response.data.audio) {
+          playAudio(response.data.audio);
+        }
+      } else {
+        // Regular chat without voice
+        const response = await axios.post(`${API}/chat`, {
+          companion_id: selectedCompanion.id,
+          message: text
+        }, { headers });
+
+        const assistantMsg = {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: response.data.response,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, assistantMsg]);
+      }
     } catch (error) {
       toast.error("Mesaj gönderilemedi");
+      console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleListening = () => {
-    setIsListening(!isListening);
-    if (!isListening) {
-      toast.info("Dinliyorum...");
-      setTimeout(() => setIsListening(false), 5000);
+  // Start listening (microphone)
+  const startListening = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        stream.getTracks().forEach(track => track.stop());
+        
+        // Send to STT
+        const formData = new FormData();
+        formData.append("file", audioBlob, "audio.webm");
+        
+        try {
+          const response = await axios.post(`${API}/voice/stt?language=${selectedLanguage}`, formData, {
+            headers: { ...headers, "Content-Type": "multipart/form-data" }
+          });
+          
+          if (response.data.text) {
+            setInputMessage(response.data.text);
+            // Auto-send the message
+            sendMessage(response.data.text);
+          }
+        } catch (error) {
+          toast.error("Ses tanıma hatası");
+          console.error(error);
+        }
+      };
+
+      mediaRecorder.start();
+      setIsListening(true);
+      toast.info("🎤 Dinliyorum... Konuşun!");
+
+      // Auto-stop after 10 seconds
+      setTimeout(() => {
+        if (mediaRecorderRef.current?.state === "recording") {
+          stopListening();
+        }
+      }, 10000);
+    } catch (error) {
+      toast.error("Mikrofon erişimi reddedildi");
+      console.error(error);
+    }
+  };
+
+  // Stop listening
+  const stopListening = () => {
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    setIsListening(false);
+  };
+
+  // Speak specific text
+  const speakText = async (text) => {
+    if (!voiceEnabled) return;
+    
+    try {
+      setIsSpeaking(true);
+      const response = await axios.post(`${API}/voice/tts`, {
+        text,
+        voice: selectedVoice
+      }, { headers });
+
+      if (response.data.audio) {
+        playAudio(response.data.audio);
+      }
+    } catch (error) {
+      console.error("TTS error:", error);
+      setIsSpeaking(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-[#030712] text-white">
-      {/* HUD Overlay */}
-      <JarvisHUD data={{ cpu: 23, mem: 45 }} />
-
       {/* Floating Mascot */}
       {selectedCompanion && (
         <FloatingMascot
-          imageUrl={avatarPreview || selectedCompanion.avatar_url}
+          imageUrl={selectedCompanion.avatar_file_id ? `${API}/files/${selectedCompanion.avatar_file_id}?auth=${token}` : null}
           name={selectedCompanion.name}
           isActive={true}
           isSpeaking={isSpeaking}
+          isListening={isListening}
         />
       )}
 
@@ -832,21 +809,33 @@ const DashboardPage = () => {
             </div>
             <div>
               <span className="font-bold text-lg"><span className="text-cyan-400">ME</span>AI</span>
-              <p className="text-xs text-cyan-400/60 font-mono">JARVIS CONTROL</p>
+              <p className="text-xs text-cyan-400/60 font-mono">VOICE SYSTEM</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 hidden sm:flex">
-              <Activity className="w-3 h-3 mr-1 animate-pulse" /> SİSTEM AKTİF
-            </Badge>
+            {/* Voice Status */}
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-gray-800/50 border border-cyan-500/30">
+              {isSpeaking ? (
+                <><Volume2 className="w-4 h-4 text-cyan-400 animate-pulse" /><span className="text-xs text-cyan-400">Konuşuyor</span></>
+              ) : isListening ? (
+                <><Mic className="w-4 h-4 text-red-400 animate-pulse" /><span className="text-xs text-red-400">Dinliyor</span></>
+              ) : (
+                <><Activity className="w-4 h-4 text-green-400" /><span className="text-xs text-green-400">Hazır</span></>
+              )}
+            </div>
+
+            <Button variant="ghost" size="icon" onClick={() => setShowSettingsModal(true)} className="text-cyan-400">
+              <Settings className="w-5 h-5" />
+            </Button>
+            
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="text-cyan-400">
                   <User className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-gray-950 border-cyan-500/30">
+              <DropdownMenuContent align="end" className="bg-gray-900 border-cyan-500/30">
                 <DropdownMenuItem disabled className="text-cyan-400">{user?.name}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/")} className="text-gray-300">
                   <Home className="w-4 h-4 mr-2" /> Ana Sayfa
@@ -864,7 +853,7 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Sidebar */}
           <div className="lg:col-span-3 space-y-4">
-            {/* AI Companions */}
+            {/* Companions */}
             <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-cyan-400">AI Asistanlar</h3>
@@ -876,7 +865,6 @@ const DashboardPage = () => {
               {companions.length === 0 ? (
                 <div className="text-center py-8">
                   <Brain className="w-12 h-12 mx-auto text-cyan-500/30 mb-3" />
-                  <p className="text-sm text-gray-500 mb-4">Henüz asistan yok</p>
                   <Button onClick={() => setShowCreateModal(true)} className="bg-cyan-500 hover:bg-cyan-600">
                     <Plus className="w-4 h-4 mr-2" /> Oluştur
                   </Button>
@@ -895,19 +883,8 @@ const DashboardPage = () => {
                       onClick={() => setSelectedCompanion(companion)}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="relative">
-                          {companion.avatar_file_id ? (
-                            <img 
-                              src={`${API}/files/${companion.avatar_file_id}?auth=${token}`} 
-                              alt={companion.name}
-                              className="w-10 h-10 rounded-full object-cover border border-cyan-500/50"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold">
-                              {companion.name[0]}
-                            </div>
-                          )}
-                          <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-900" />
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold">
+                          {companion.name[0]}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate">{companion.name}</p>
@@ -920,60 +897,40 @@ const DashboardPage = () => {
               )}
             </div>
 
-            {/* Upload Avatar */}
-            {selectedCompanion && (
-              <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
-                <h4 className="font-medium text-sm text-cyan-400 mb-3">Maskot Resmi Yükle</h4>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleAvatarUpload(e, selectedCompanion.id)}
-                  className="hidden"
-                />
-                <Button 
-                  variant="outline" 
-                  className="w-full border-cyan-500/30 text-cyan-400"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingAvatar}
-                >
-                  {uploadingAvatar ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Upload className="w-4 h-4 mr-2" />}
-                  Resim Yükle
-                </Button>
-              </div>
-            )}
-
-            {/* System Status */}
+            {/* Voice Settings Quick */}
             <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
-              <h4 className="font-medium text-sm text-cyan-400 mb-3">Sistem Durumu</h4>
-              <SystemStatusPanel />
+              <h4 className="font-medium text-sm text-cyan-400 mb-3 flex items-center gap-2">
+                <Volume2 className="w-4 h-4" /> Ses Ayarları
+              </h4>
+              <VoiceSettingsPanel
+                voice={selectedVoice}
+                setVoice={setSelectedVoice}
+                language={selectedLanguage}
+                setLanguage={setSelectedLanguage}
+                voiceEnabled={voiceEnabled}
+                setVoiceEnabled={setVoiceEnabled}
+                autoSpeak={autoSpeak}
+                setAutoSpeak={setAutoSpeak}
+              />
             </div>
           </div>
 
           {/* Main Chat Area */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-9">
             <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 h-[calc(100vh-180px)] flex flex-col">
               {selectedCompanion ? (
                 <>
                   {/* Chat Header */}
                   <div className="p-4 border-b border-cyan-500/20 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        {selectedCompanion.avatar_file_id ? (
-                          <img 
-                            src={`${API}/files/${selectedCompanion.avatar_file_id}?auth=${token}`} 
-                            alt={selectedCompanion.name}
-                            className="w-10 h-10 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold">
-                            {selectedCompanion.name[0]}
-                          </div>
-                        )}
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-lg">
+                        {selectedCompanion.name[0]}
                       </div>
                       <div>
-                        <p className="font-medium">{selectedCompanion.name}</p>
-                        <p className="text-xs text-green-400">● Çevrimiçi</p>
+                        <p className="font-bold text-lg">{selectedCompanion.name}</p>
+                        <p className="text-xs text-cyan-400/60">
+                          {LANGUAGE_OPTIONS[selectedLanguage]?.flag} {LANGUAGE_OPTIONS[selectedLanguage]?.name} • {VOICE_OPTIONS[selectedVoice]?.name}
+                        </p>
                       </div>
                     </div>
                     <VoiceVisualizer isActive={isSpeaking} />
@@ -983,8 +940,11 @@ const DashboardPage = () => {
                   <ScrollArea className="flex-1 p-4">
                     {messages.length === 0 ? (
                       <div className="text-center py-12">
-                        <Brain className="w-16 h-16 mx-auto text-cyan-500/20 mb-4" />
-                        <p className="text-gray-500">Merhaba! Ben {selectedCompanion.name}. Size nasıl yardımcı olabilirim?</p>
+                        <Mic className="w-16 h-16 mx-auto text-cyan-500/20 mb-4" />
+                        <p className="text-gray-500 mb-4">Merhaba! Benimle konuşmaya başla.</p>
+                        <Button onClick={startListening} className="bg-cyan-500 hover:bg-cyan-600">
+                          <Mic className="w-4 h-4 mr-2" /> Konuşmaya Başla
+                        </Button>
                       </div>
                     ) : (
                       <div className="space-y-4">
@@ -1001,6 +961,16 @@ const DashboardPage = () => {
                                 : "bg-gray-800/50 border border-gray-700/50 rounded-bl-sm"
                             }`}>
                               <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                              {msg.role === "assistant" && voiceEnabled && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="mt-2 text-xs text-cyan-400"
+                                  onClick={() => speakText(msg.content)}
+                                >
+                                  <Volume2 className="w-3 h-3 mr-1" /> Sesli Dinle
+                                </Button>
+                              )}
                             </div>
                           </motion.div>
                         ))}
@@ -1016,26 +986,43 @@ const DashboardPage = () => {
                     )}
                   </ScrollArea>
 
-                  {/* Input */}
+                  {/* Input Area */}
                   <div className="p-4 border-t border-cyan-500/20">
-                    <div className="flex gap-2">
+                    {/* Voice Control Bar */}
+                    <div className="flex items-center justify-center gap-4 mb-4">
                       <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={toggleListening}
-                        className={isListening ? "text-red-400 animate-pulse" : "text-cyan-400"}
+                        size="lg"
+                        variant={isListening ? "destructive" : "default"}
+                        className={`rounded-full w-16 h-16 ${isListening ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-cyan-500 hover:bg-cyan-600'}`}
+                        onClick={isListening ? stopListening : startListening}
+                        disabled={loading}
                       >
-                        {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                        {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
                       </Button>
+                      
+                      {isSpeaking && (
+                        <Button
+                          size="lg"
+                          variant="outline"
+                          className="rounded-full w-12 h-12 border-cyan-500/50"
+                          onClick={stopAudio}
+                        >
+                          <Square className="w-5 h-5" />
+                        </Button>
+                      )}
+                    </div>
+                    
+                    {/* Text Input */}
+                    <div className="flex gap-2">
                       <Input
                         value={inputMessage}
                         onChange={(e) => setInputMessage(e.target.value)}
                         onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                        placeholder="Komut girin..."
+                        placeholder="Mesajınızı yazın veya mikrofona basın..."
                         className="flex-1 bg-gray-800/50 border-cyan-500/30"
                         data-testid="chat-input"
                       />
-                      <Button onClick={sendMessage} disabled={loading} className="bg-cyan-500 hover:bg-cyan-600" data-testid="send-message-btn">
+                      <Button onClick={() => sendMessage()} disabled={loading || !inputMessage.trim()} className="bg-cyan-500 hover:bg-cyan-600" data-testid="send-message-btn">
                         <Send className="w-4 h-4" />
                       </Button>
                     </div>
@@ -1051,43 +1038,6 @@ const DashboardPage = () => {
               )}
             </div>
           </div>
-
-          {/* Right Sidebar */}
-          <div className="lg:col-span-3 space-y-4">
-            {/* Weather */}
-            <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
-              <h4 className="font-medium text-sm text-cyan-400 mb-3 flex items-center gap-2">
-                <Sun className="w-4 h-4" /> Hava Durumu
-              </h4>
-              <WeatherWidget />
-            </div>
-
-            {/* Smart Home */}
-            <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
-              <h4 className="font-medium text-sm text-cyan-400 mb-3 flex items-center gap-2">
-                <Home className="w-4 h-4" /> Ev Kontrolü
-              </h4>
-              <SmartHomePanel />
-            </div>
-
-            {/* Quick Commands */}
-            <div className="rounded-2xl bg-gray-900/50 border border-cyan-500/20 p-4">
-              <h4 className="font-medium text-sm text-cyan-400 mb-3">Hızlı Komutlar</h4>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { icon: Lightbulb, label: 'Işıklar' },
-                  { icon: Shield, label: 'Güvenlik' },
-                  { icon: Gamepad2, label: 'Oyunlar' },
-                  { icon: BookOpen, label: 'Eğitim' },
-                ].map((cmd, i) => (
-                  <Button key={i} variant="outline" size="sm" className="border-cyan-500/30 text-cyan-400 justify-start">
-                    <cmd.icon className="w-4 h-4 mr-2" />
-                    {cmd.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1101,6 +1051,25 @@ const DashboardPage = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Settings Modal */}
+      <Dialog open={showSettingsModal} onOpenChange={setShowSettingsModal}>
+        <DialogContent className="bg-gray-950/95 border-cyan-500/30 backdrop-blur-xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl text-cyan-400">Ses Ayarları</DialogTitle>
+          </DialogHeader>
+          <VoiceSettingsPanel
+            voice={selectedVoice}
+            setVoice={setSelectedVoice}
+            language={selectedLanguage}
+            setLanguage={setSelectedLanguage}
+            voiceEnabled={voiceEnabled}
+            setVoiceEnabled={setVoiceEnabled}
+            autoSpeak={autoSpeak}
+            setAutoSpeak={setAutoSpeak}
+          />
+        </DialogContent>
+      </Dialog>
+
       <Toaster position="top-center" theme="dark" />
     </div>
   );
@@ -1111,7 +1080,7 @@ const CompanionCreator = ({ onCreate, onCancel }) => {
   const [formData, setFormData] = useState({
     name: "",
     personality: "friendly",
-    age_mode: "child",
+    age_mode: "adult",
     traits: [],
     interests: []
   });
