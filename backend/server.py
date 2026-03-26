@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Depends, Request
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Depends, Request, Response, Query, Header
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
@@ -16,6 +16,7 @@ import base64
 import jwt
 import bcrypt
 import re
+import requests
 
 # Load environment variables first
 ROOT_DIR = Path(__file__).parent
@@ -50,6 +51,51 @@ JWT_EXPIRATION_HOURS = 24 * 7
 
 # Security
 security = HTTPBearer(auto_error=False)
+
+# Object Storage
+STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
+APP_NAME = "meai-app"
+storage_key = None
+
+def init_storage():
+    """Initialize storage once at startup"""
+    global storage_key
+    if storage_key:
+        return storage_key
+    try:
+        resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY}, timeout=30)
+        resp.raise_for_status()
+        storage_key = resp.json()["storage_key"]
+        logger.info("Storage initialized successfully")
+        return storage_key
+    except Exception as e:
+        logger.error(f"Storage init failed: {e}")
+        return None
+
+def put_object(path: str, data: bytes, content_type: str) -> dict:
+    """Upload file to storage"""
+    key = init_storage()
+    if not key:
+        raise HTTPException(status_code=500, detail="Storage not available")
+    resp = requests.put(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key, "Content-Type": content_type},
+        data=data, timeout=120
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+def get_object(path: str) -> tuple:
+    """Download file from storage"""
+    key = init_storage()
+    if not key:
+        raise HTTPException(status_code=500, detail="Storage not available")
+    resp = requests.get(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key}, timeout=60
+    )
+    resp.raise_for_status()
+    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
 
 # Harmful content patterns to block
 HARMFUL_PATTERNS = [
@@ -867,6 +913,149 @@ async def stripe_webhook(request: Request):
     except Exception as e:
         logger.error(f"Webhook error: {str(e)}")
         return {"received": True}
+
+# Avatar/Mascot Upload Routes
+@api_router.post("/upload/avatar")
+async def upload_avatar(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    """Upload avatar/mascot image for AI companion"""
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Sadece resim dosyaları yüklenebilir (JPG, PNG, GIF, WEBP)")
+    
+    # Read and validate size (max 5MB)
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Dosya boyutu 5MB'dan büyük olamaz")
+    
+    # Generate unique path
+    ext = file.filename.split(".")[-1] if "." in file.filename else "png"
+    file_id = str(uuid.uuid4())
+    path = f"{APP_NAME}/avatars/{user['id']}/{file_id}.{ext}"
+    
+    try:
+        result = put_object(path, data, file.content_type)
+        
+        # Store reference in DB
+        file_doc = {
+            "id": file_id,
+            "user_id": user["id"],
+            "storage_path": result["path"],
+            "original_filename": file.filename,
+            "content_type": file.content_type,
+            "size": result.get("size", len(data)),
+            "type": "avatar",
+            "is_deleted": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.files.insert_one(file_doc)
+        
+        return {
+            "success": True,
+            "file_id": file_id,
+            "path": result["path"],
+            "message": "Avatar başarıyla yüklendi!"
+        }
+    except Exception as e:
+        logger.error(f"Upload error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Yükleme hatası: {str(e)}")
+
+@api_router.get("/files/{file_id}")
+async def get_file(file_id: str, auth: str = Query(None), authorization: str = Header(None)):
+    """Download file by ID - supports both header and query param auth"""
+    # Try to get auth from header or query
+    token = None
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.replace("Bearer ", "")
+    elif auth:
+        token = auth
+    
+    if not token:
+        raise HTTPException(status_code=401, detail="Yetkilendirme gerekli")
+    
+    user_id = decode_token(token)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Geçersiz token")
+    
+    # Find file
+    file_record = await db.files.find_one({"id": file_id, "is_deleted": False}, {"_id": 0})
+    if not file_record:
+        raise HTTPException(status_code=404, detail="Dosya bulunamadı")
+    
+    try:
+        data, content_type = get_object(file_record["storage_path"])
+        return Response(
+            content=data,
+            media_type=file_record.get("content_type", content_type),
+            headers={"Content-Disposition": f"inline; filename={file_record.get('original_filename', 'file')}"}
+        )
+    except Exception as e:
+        logger.error(f"Download error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Dosya indirilemedi")
+
+@api_router.put("/companions/{companion_id}/avatar")
+async def update_companion_avatar(companion_id: str, file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    """Upload and set avatar for a specific companion"""
+    # Validate companion ownership
+    companion = await db.companions.find_one({"id": companion_id, "user_id": user["id"]})
+    if not companion:
+        raise HTTPException(status_code=404, detail="AI arkadaş bulunamadı")
+    
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Sadece resim dosyaları yüklenebilir")
+    
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Dosya boyutu 5MB'dan büyük olamaz")
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else "png"
+    file_id = str(uuid.uuid4())
+    path = f"{APP_NAME}/mascots/{user['id']}/{companion_id}/{file_id}.{ext}"
+    
+    try:
+        result = put_object(path, data, file.content_type)
+        
+        # Store file reference
+        file_doc = {
+            "id": file_id,
+            "user_id": user["id"],
+            "companion_id": companion_id,
+            "storage_path": result["path"],
+            "original_filename": file.filename,
+            "content_type": file.content_type,
+            "size": result.get("size", len(data)),
+            "type": "mascot",
+            "is_deleted": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.files.insert_one(file_doc)
+        
+        # Update companion with avatar reference
+        await db.companions.update_one(
+            {"id": companion_id},
+            {"$set": {"avatar_file_id": file_id, "avatar_url": f"/api/files/{file_id}"}}
+        )
+        
+        return {
+            "success": True,
+            "file_id": file_id,
+            "avatar_url": f"/api/files/{file_id}",
+            "message": "Maskot resmi başarıyla yüklendi!"
+        }
+    except Exception as e:
+        logger.error(f"Avatar upload error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Yükleme hatası: {str(e)}")
+
+# Startup event to initialize storage
+@app.on_event("startup")
+async def startup_event():
+    try:
+        init_storage()
+        logger.info("Application startup complete")
+    except Exception as e:
+        logger.error(f"Startup error: {e}")
 
 # Include router
 app.include_router(api_router)
