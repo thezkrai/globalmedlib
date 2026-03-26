@@ -367,7 +367,8 @@ async def get_health_data(user_id: str):
 async def add_health_data(data: HealthData):
     doc = data.model_dump()
     doc['timestamp'] = doc['timestamp'].isoformat()
-    await db.health_data.insert_one(doc)
+    doc_copy = dict(doc)  # Make a copy before insert
+    await db.health_data.insert_one(doc_copy)
     return {"message": "Health data added", "data": doc}
 
 @api_router.get("/health/alert/{user_id}")
@@ -456,7 +457,8 @@ async def get_notifications():
 async def create_notification(notification: Notification):
     doc = notification.model_dump()
     doc['timestamp'] = doc['timestamp'].isoformat()
-    await db.notifications.insert_one(doc)
+    doc_copy = dict(doc)  # Make a copy before insert
+    await db.notifications.insert_one(doc_copy)
     return {"notification": doc}
 
 @api_router.put("/notifications/{notification_id}/read")
