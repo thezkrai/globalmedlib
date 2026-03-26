@@ -1,74 +1,126 @@
 {
-  "project_name": "Me - JARVIS Holographic Assistant",
-  "theme": "dark",
-  "archetype": "Electric & Neon",
-  "core_concept": "JARVIS-style augmented reality holographic dashboard tailored for a Fenerbahce fan.",
+  "project_name": "MEAI",
+  "domain": "meai.com",
+  "tagline": "Hayat Hayal Zeka Arkadaşı",
+  "theme": "Light",
+  "archetype": "Archetype 3 (Pastel & Soft) mixed with Neo-Brutalist contrast",
+  "forbidden_words": ["emergent"],
+  "design_philosophy": "A warm, futuristic, and approachable AI companion that grows with the user from birth to adulthood. We use a pastel foundation for approachability, combined with sharp 1px dark borders (Neo-Brutalist) to establish trust, safety, and a premium tech feel. No 'emergent' concepts.",
   "colors": {
-    "background": "#030712",
-    "surface": "rgba(3, 7, 18, 0.6)",
-    "primary": "#00F0FF",
-    "secondary": "#FFE600",
-    "accent_health": "#FF0055",
-    "border": "rgba(0, 240, 255, 0.2)",
-    "text_primary": "#FFFFFF",
-    "text_secondary": "#94A3B8"
-  },
-  "typography": {
-    "heading_font": "Unbounded",
-    "body_font": "IBM Plex Sans",
-    "mono_font": "JetBrains Mono",
-    "hierarchy": {
-      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black",
-      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
-      "h3": "text-xl sm:text-2xl tracking-wide uppercase",
-      "body": "text-base leading-relaxed"
+    "background_primary": "#FFFDF5",
+    "background_secondary": "#FCFCFC",
+    "surface": "#FFFFFF",
+    "text_primary": "#1C1C1C",
+    "text_secondary": "#595959",
+    "border": "rgba(28, 28, 28, 0.15)",
+    "border_hard": "#1C1C1C",
+    "accents": {
+      "baby_mode": "#F4F1FA",
+      "child_mode": "#EEF8F4",
+      "teen_mode": "#FFF5D1",
+      "adult_mode": "#E6F3FF",
+      "brand_primary": "#00A3FF",
+      "brand_secondary": "#FF8577",
+      "success": "#22C55E",
+      "warning": "#F59E0B",
+      "danger": "#EF4444"
     }
   },
-  "layout_spacing": {
-    "grid_system": "The Control Room Grid (Dashboard Mode B)",
-    "container_padding": "p-6",
-    "gap": "gap-4 md:gap-6",
-    "border_radius": "rounded-2xl"
+  "typography": {
+    "headings": {
+      "family": "Cabinet Grotesk, sans-serif",
+      "weights": ["800", "900"],
+      "tracking": "tracking-tighter"
+    },
+    "body": {
+      "family": "Figtree, sans-serif",
+      "weights": ["400", "500"]
+    },
+    "mono": {
+      "family": "IBM Plex Mono, monospace",
+      "weights": ["500"]
+    },
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl+ font-black tracking-tighter leading-none",
+      "h2": "text-4xl sm:text-5xl font-extrabold tracking-tight",
+      "h3": "text-2xl sm:text-3xl font-bold",
+      "h4": "text-xl font-bold",
+      "body": "text-base sm:text-lg leading-relaxed text-[#595959]",
+      "label": "text-xs font-mono uppercase tracking-[0.2em] text-[#595959]"
+    }
   },
-  "surface_strategies": {
-    "dashboard_cards": "Crystal Glass: bg-gray-950/60 backdrop-blur-2xl border border-cyan-500/20 shadow-[0_0_20px_rgba(0,240,255,0.05)]",
-    "header": "Crystal Glass sticky nav z-50 with backdrop-saturate-150 bg-black/50 border-b border-cyan-500/20",
-    "active_states": "The Tracing Beam effect or Neumorphic glowing inset shadow",
-    "fenerbahce_card": "Deep navy background with neon yellow glowing borders border-yellow-400/50 shadow-[0_0_15px_rgba(255,230,0,0.15)]"
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-6 sm:px-12 lg:px-24",
+    "section_padding": "py-24 sm:py-32",
+    "grid_bento": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-6",
+    "card_padding": "p-6 sm:p-8"
   },
   "components": {
-    "ai_chat": "Chat interface with glowing borders, monospace typing effects. Include voice wave animations for interaction.",
-    "smart_home": "Grid of futuristic toggles. Active state glows cyan.",
-    "health_monitoring": "Card with heartbeat graph in neon pink/red.",
-    "fenerbahce_center": "Yellow/Navy accents, match center with stadium background overlay (opacity 20%).",
-    "3d_hologram": "Centered floating orb using the generated AI core image with a breathing CSS animation.",
-    "world_atlas": "Dark themed map/globe widget.",
-    "weather_calendar": "Minimalist HUD-style weather and timeline."
+    "buttons": {
+      "primary": "rounded-full bg-[#1C1C1C] text-white hover:bg-[#00A3FF] hover:text-white transition-all duration-300 font-bold px-8 py-4 shadow-[4px_4px_0px_0px_rgba(0,163,255,0.3)] hover:shadow-none hover:translate-y-1 hover:translate-x-1",
+      "secondary": "rounded-full bg-white text-[#1C1C1C] border border-[#1C1C1C] hover:bg-[#FFFDF5] transition-all duration-300 font-bold px-8 py-4"
+    },
+    "cards": {
+      "bento_item": "bg-white border border-[#1C1C1C] rounded-3xl overflow-hidden shadow-[4px_4px_0px_0px_rgba(28,28,28,0.05)] hover:shadow-[8px_8px_0px_0px_rgba(28,28,28,0.1)] transition-all duration-300"
+    },
+    "ai_passport": {
+      "surface_style": "backdrop-blur-xl bg-white/60 border border-white/40 shadow-xl rounded-3xl",
+      "description": "Glassmorphism card representing the unique identity of the AI companion."
+    },
+    "navigation": {
+      "style": "sticky top-4 z-50 mx-4 md:mx-auto max-w-5xl rounded-full backdrop-blur-xl bg-white/80 border border-[rgba(28,28,28,0.15)] px-6 py-4 flex justify-between items-center shadow-sm"
+    },
+    "age_selector_tabs": {
+      "style": "flex space-x-2 bg-white rounded-full p-2 border border-[rgba(28,28,28,0.15)] shadow-sm",
+      "active_tab": "bg-[#1C1C1C] text-white rounded-full px-6 py-2 font-bold transition-all",
+      "inactive_tab": "text-[#595959] hover:text-[#1C1C1C] rounded-full px-6 py-2 font-medium transition-all"
+    }
   },
-  "animations": {
-    "hover": "transition-all duration-300 hover:shadow-[0_0_25px_rgba(0,240,255,0.4)] hover:border-cyan-400/50",
-    "entrance": "staggered fade-up and blur removal for grid items",
-    "pulse": "animate-pulse for the AI core and recording indicators"
+  "motion_and_interactions": {
+    "hover_states": "All interactive elements must translate slightly and change shadow depth.",
+    "page_transitions": "Use Framer Motion for staggered bento grid entrance.",
+    "scroll": "Implement smooth scrolling using lenis.",
+    "parallax": "Subtle parallax on floating UI elements in the hero section."
   },
   "media": {
-    "background_grid": "https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/a13035e91d0697dd77acadc59cae5fba9703f06a3c4d07b81cf32b546cc77efa.png",
-    "ai_core_avatar": "https://static.prod-images.emergentagent.com/jobs/0772fa5d-a8ee-45a6-9cb5-0411aa2ff23b/images/6060e91dddb712059d591079aae812eeb955b567129819c75ab09377abcf3918.png",
-    "fenerbahce_stadium": "https://images.pexels.com/photos/3131405/pexels-photo-3131405.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
-  },
-  "libraries": {
-    "icons": "lucide-react",
-    "charts": "recharts",
-    "ui": "shadcn/ui primitives",
-    "animation": "framer-motion"
+    "hero_ai_avatar": {
+      "url": "https://images.pexels.com/photos/7293777/pexels-photo-7293777.jpeg",
+      "description": "Glowing abstract orb representing the AI companion's core."
+    },
+    "ai_passport_bg": {
+      "url": "https://images.unsplash.com/photo-1630432198429-e5bebf02a377",
+      "description": "Holographic soft pastel abstract background for the AI Passport card."
+    },
+    "child_mode_ar": {
+      "url": "https://images.pexels.com/photos/3405458/pexels-photo-3405458.jpeg",
+      "description": "Child playing with Augmented Reality/VR."
+    },
+    "family_trust_1": {
+      "url": "https://images.unsplash.com/photo-1752652011627-27196f365c62",
+      "description": "Mother and daughter enjoying tablet."
+    },
+    "family_trust_2": {
+      "url": "https://images.pexels.com/photos/4008787/pexels-photo-4008787.jpeg",
+      "description": "Family using laptop in bedroom."
+    },
+    "logos": [
+      "https://images.unsplash.com/photo-1764344815160-0e2afc6939a0",
+      "https://images.pexels.com/photos/9949424/pexels-photo-9949424.jpeg"
+    ]
   },
   "instructions_to_main_agent": [
-    "Build a 'Control Room' dashboard UI using React .js files (NOT .tsx).",
-    "Use the provided HUD/AR background grid as a fixed background, with dashboard cards floating over it.",
-    "Use dark mode exclusively. Apply the Crystal Glass surface strategy (bg-gray-950/60 backdrop-blur-2xl) to all widget cards.",
-    "The AI Assistant ('Me') should feature the 'ai_core_avatar' prominently with a pulsing glowing effect.",
-    "Integrate features: Chat/Voice UI (Turkish), Smart Home controls, Health monitoring, Fenerbahce match center, World Atlas map, Weather, Calendar, and a Notification center.",
-    "Ensure the AI Chat responds with the personality: caring like a mother, loving like a partner, funny like a friend, passionate Fenerbahce fan. Mention connection to 'Zekai/Koma' project.",
-    "Ensure the Fenerbahce widget uses the secondary color (#FFE600) for its glow/border.",
-    "Add 'data-testid' to all interactive and major informational elements."
+    "NEVER use the word 'emergent' anywhere in the application.",
+    "App must be primarily in Turkish ('Hayat Hayal Zeka Arkadaşı', pricing plans, feature titles).",
+    "Use 'meai.com' as the brand name/logo text.",
+    "Implement the landing page and the dashboard as distinct views or scroll sections.",
+    "Hero Section: Feature a prominent 'AI Companion Creation' CTA with a visual of the abstract orb.",
+    "Dashboard: Create a toggle or tab system for Age Modes (Baby/Toddler, Child, Teen, Adult). The dashboard content (widgets) must change based on the selected mode.",
+    "AI Passport: Create a dedicated glassmorphism card showing the AI's identity (Name, Level, Traits).",
+    "Widgets to include: Sleep tracking (Baby), AR Games (Child), Education/Social (Teen), Shopping Assistant/Presentations (Adult).",
+    "Include a 'Safety Controls' / 'Family Dashboard' section with Cyberbullying protection and Face Recognition status.",
+    "Do NOT use generic Shadcn cards without customizing them with the defined Neo-Brutalist borders (1px solid black) and shadows.",
+    "Ensure all interactive elements have data-testid attributes for testing.",
+    "Install and use 'lucide-react' for icons.",
+    "Ensure the fonts Cabinet Grotesk, Figtree, and IBM Plex Mono are imported or loaded via Next/Google Fonts."
   ]
 }
